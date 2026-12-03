@@ -1,0 +1,40 @@
+# Phase 1 — Offline-First PWA Shell & Verified Runtime Architecture
+
+## Goal
+Establish ZeroKit's foundational application shell, strict TypeScript build pipeline, Service Worker asset precaching, and live connectivity telemetry so the application boots reliably and operates with zero runtime network dependencies.
+
+This phase builds the deterministic offline-first foundation that all subsequent cryptographic, vault, QR, and playbook features run inside. It establishes the visual emergency field-kit shell and proves complete asset precaching before any sensitive medical or cryptographic logic is introduced.
+
+## Build
+- **Root project and build configuration (`package.json`, `tsconfig.json`, `vite.config.ts`).** Configure React 19, Vite 6, strict TypeScript (`ES2022`), Tailwind CSS v4, and `vite-plugin-pwa` with Workbox `generateSW` full static asset precaching (`js`, `css`, `html`, `ico`, `png`, `svg`, `woff2`), `registerType: 'autoUpdate'`, `clientsClaim: true`, and `skipWaiting: true`.
+- **Standalone PWA manifest and entry shell (`index.html`, `public/icons/`).** Configure dark-mode obsidian metadata (`#090D16`), standalone display mode, portrait orientation lock, and local PWA icons so ZeroKit installs and launches cleanly on mobile and desktop without external font or CDN dependencies.
+- **High-contrast field-kit base styling (`src/index.css`).** Establish Tailwind v4 base styles and system sans-serif / tabular monospace font stacks optimized for readability in low-light emergencies, adhering to `.agents/skills/design-taste-frontend/SKILL.md` without remote font imports.
+- **Immediate Service Worker registration (`src/main.tsx`).** Mount the React root and register the Workbox Service Worker immediately on boot (`registerSW({ immediate: true })`) so static assets are cached on first visit.
+- **Live connectivity and cache status banner (`src/components/ConnectionBanner.tsx`).** Build a persistent top header displaying the ZeroKit identity alongside two real-time telemetry badges: network state (`Online` vs. `Zero-Signal Mode` via `navigator.onLine` and `online`/`offline` listeners) and Service Worker cache readiness (`Offline Cached` vs. `Caching Assets` via `navigator.serviceWorker.ready` and `controllerchange`).
+- **Phase 1 application shell (`src/App.tsx`).** Render the main obsidian layout container hosting `ConnectionBanner` and a clear Phase 1 verification panel confirming zero-network runtime readiness.
+
+## Constraints
+- **Zero runtime network calls.** After initial Service Worker precaching completes, ZeroKit must make zero outbound `fetch`, `XHR`, WebSocket, telemetry, or CDN requests.
+- **Self-contained local assets only.** All CSS, SVG icons (`lucide-react`), and typography must bundle locally at build time; external Google Fonts or remote asset URLs are strictly prohibited.
+- **Strict minimal file footprint.** Phase 1 must only create or populate the exact root and Phase 1 shell files (`package.json`, `tsconfig.json`, `index.html`, `vite.config.ts`, `src/index.css`, `src/main.tsx`, `src/components/ConnectionBanner.tsx`, `src/App.tsx`); no temporary scripts or duplicate files are permitted.
+- **Honest status telemetry.** The `ConnectionBanner` must not report `Offline Cached` until the Service Worker reports ready/active control; it must accurately reflect browser network transitions in real time.
+- **No unencrypted placeholder storage.** Phase 1 must not write dummy medical profiles, credentials, or mock secrets into `localStorage`, `sessionStorage`, or `IndexedDB`.
+- **Clean TypeScript compilation.** `tsc -b` and `vite build` must pass with strict mode enabled (`noUnusedLocals`, `noUnusedParameters`) and zero warnings.
+
+## Acceptance checks
+1. Running `npm install` installs all required dependencies cleanly with no missing peer dependency errors.
+2. Running `npm run build` executes `tsc -b && vite build` and generates a production `dist/` bundle including `sw.js`, Workbox runtime, and `manifest.webmanifest` with zero errors.
+3. Opening the built preview (`npm run preview`) registers and activates the Service Worker on first load.
+4. `ConnectionBanner` displays `Offline Cached` once the Service Worker is active and switches immediately between `Online` and `Zero-Signal Mode` when toggling network connectivity.
+5. Reloading the application in Chrome DevTools with **Network -> Offline** enabled renders the complete UI with zero failed network requests in the Network tab.
+6. Inspecting the Network tab and HTML source confirms zero outbound requests to third-party domains, analytics endpoints, or external font CDNs.
+7. Workspace inspection confirms zero extra, temporary, or unreferenced files exist outside the defined project structure.
+
+## Not in this phase
+- Web Crypto key derivation (`PBKDF2-SHA256`) and `AES-256-GCM` encryption/decryption modules (`Phase 2`).
+- `IndexedDB` vault persistence and encrypted `.json` backup export/import (`Phase 2`).
+- Vault lock/unlock screens, passphrase strength validation, and 3-minute inactivity auto-lock (`Phase 3`).
+- Synthetic demo profile loader (`Phase 3`).
+- Two-tier offline responder QR code generator (`Phase 4`).
+- Zero-signal emergency playbooks and `localStorage` checklist persistence (`Phase 5`).
+- In-app privacy and honest limitations modal (`Phase 5`).
