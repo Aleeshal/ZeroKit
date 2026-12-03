@@ -1,14 +1,7 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
-
-const logoPath = fileURLToPath(
-  new URL("./docs/assets/images/zerokit logo.svg", import.meta.url),
-);
-const logoDataUrl = `data:image/svg+xml,${encodeURIComponent(readFileSync(logoPath, "utf8"))}`;
 
 export default defineConfig({
   build: {
@@ -33,7 +26,7 @@ export default defineConfig({
         start_url: "/",
         icons: [
           {
-            src: logoDataUrl,
+            src: "/zerokit-logo.svg",
             sizes: "any",
             type: "image/svg+xml",
             purpose: "any maskable",

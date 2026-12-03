@@ -6,7 +6,6 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
-import logoUrl from "../../docs/assets/images/zerokit logo.svg";
 
 type CacheStatus = "loading" | "ready" | "unsupported" | "error";
 
@@ -98,7 +97,7 @@ export function ConnectionBanner() {
         Skip to content
       </a>
       <a className="brand" href="#top" aria-label="ZeroKit home">
-        <img className="brand-mark" src={logoUrl} alt="" />
+        <img className="brand-mark" src="/zerokit-logo.svg" alt="" />
         <span>ZeroKit</span>
       </a>
       <div className="status-readouts" aria-label="Device and cache status">
