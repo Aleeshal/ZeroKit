@@ -1,0 +1,39 @@
+# Phase 2 — Web Crypto Engine & Encrypted IndexedDB Vault
+
+## Goal
+Implement ZeroKit's client-side cryptographic engine and local encrypted persistence layer so sensitive medical and emergency contact records are derived, encrypted, stored, exported, and imported entirely in the browser with zero plaintext written to disk.
+
+This phase builds the security core of ZeroKit on top of the verified Phase 1 offline PWA shell. It provides deterministic PBKDF2 key derivation, AES-256-GCM authenticated encryption, non-extractable in-memory key handling, IndexedDB ciphertext storage, and portable encrypted `.json` backup/restore.
+
+## Build
+- **Cryptographic encoding utilities (`src/crypto/encoding.ts`).** Implement pure Web Crypto / TypedArray helpers for converting between UTF-8 strings, `Uint8Array` / `ArrayBuffer`, and Base64 strings, plus cryptographic random byte generation (`crypto.getRandomValues`) for 16-byte salts and 12-byte IVs.
+- **Web Crypto vault engine (`src/crypto/vaultCrypto.ts`).**
+  - Define strict TypeScript schemas for `EmergencyContact`, `MedicalVaultPayload` (`fullName`, `dob`, `bloodType`, `allergies`, `medications`, `conditions`, `emergencyNotes`, `iceContacts`, `updatedAt`), and `EncryptedVaultEnvelope` (`version: 1`, `kdf: 'PBKDF2-SHA256'`, `iterations: 600000`, `saltB64`, `ivB64`, `ciphertextB64`, `updatedAt`).
+  - Derive 256-bit keys from a user passphrase and 16-byte random salt using `PBKDF2` (`SHA-256`, `600,000` iterations) with `extractable: false` and `keyUsages: ['encrypt', 'decrypt']`.
+  - Encrypt structured `MedicalVaultPayload` JSON objects using `AES-256-GCM` with a fresh 12-byte random IV on every write.
+  - Decrypt `EncryptedVaultEnvelope` records back into validated `MedicalVaultPayload` objects, throwing explicit authentication errors on wrong passphrases or tampered ciphertext.
+- **Encrypted IndexedDB persistence (`src/storage/vaultDb.ts`).**
+  - Store and retrieve only `EncryptedVaultEnvelope` records in `IndexedDB` via `idb-keyval` (never plaintext fields).
+  - Support checking whether a vault exists (`hasVault`), saving/overwriting the encrypted envelope (`saveEncryptedVault`), loading the envelope (`loadEncryptedVault`), wiping the vault (`deleteVault`), and serializing/parsing validated `.json` encrypted backup envelopes (`serializeEnvelopeForExport`, `parseImportedEnvelope`).
+
+## Constraints
+- **Zero plaintext on disk.** No unencrypted medical records, names, blood types, medications, ICE contacts, or passphrases may ever be written to `IndexedDB`, `localStorage`, `sessionStorage`, or cookies.
+- **Non-extractable keys in RAM only.** Derived `CryptoKey` instances must set `extractable: false` and remain strictly in volatile memory—never serialized or persisted across reloads.
+- **Fresh IV per encryption.** Every `encryptVault` call must generate a brand-new 12-byte random IV; IV reuse is strictly prohibited.
+- **Native Web Crypto only.** Use the browser's built-in `window.crypto.subtle` API; do not install third-party JS crypto libraries (`crypto-js`, `forge`, etc.).
+- **Strict minimal file footprint.** Phase 2 must only add the three modules `src/crypto/encoding.ts`, `src/crypto/vaultCrypto.ts`, and `src/storage/vaultDb.ts`—do not create UI modals or Phase 3–5 files yet.
+
+## Acceptance checks
+1. `src/crypto/encoding.ts` cleanly round-trips UTF-8 strings and arbitrary `Uint8Array` buffers through Base64 without data corruption.
+2. Deriving a key with `PBKDF2-SHA256` (`600,000` iterations) produces a non-extractable `CryptoKey` (`key.extractable === false`).
+3. Encrypting a `MedicalVaultPayload` generates a unique 12-byte `ivB64` on every call and stores only Base64 ciphertext + KDF metadata in `IndexedDB`.
+4. Decrypting with the correct passphrase restores the exact `MedicalVaultPayload`; decrypting with a wrong passphrase or modified ciphertext rejects with an authentication failure.
+5. Exporting and re-importing an encrypted `.json` envelope validates schema fields (`version`, `kdf`, `iterations`, `saltB64`, `ivB64`, `ciphertextB64`) and decrypts cleanly with the original passphrase.
+6. Running `npm run build` passes `tsc -b && vite build` with zero TypeScript errors or unused code warnings.
+
+## Not in this phase
+- Vault unlock/setup UI screens, passphrase strength meter, and 3-minute inactivity auto-lock timer (`Phase 3`).
+- Synthetic judge demo profile generator (`Phase 3`).
+- Two-tier offline responder QR code serialization and modal (`Phase 4`).
+- Zero-signal emergency playbooks and `localStorage` checklist persistence (`Phase 5`).
+- Privacy & honest limitations modal (`Phase 5`).

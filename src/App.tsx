@@ -1,134 +1,161 @@
-import {
-  ArrowDownToLine,
-  Check,
-  Globe2,
-  HardDrive,
-  ShieldCheck,
-  WifiOff,
-} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { LockKeyhole, ShieldCheck } from "lucide-react";
 import { ConnectionBanner } from "./components/ConnectionBanner";
+import { MedicalCardView } from "./components/MedicalCardView";
+import {
+  VaultLockScreen,
+  type VaultSession,
+} from "./components/VaultLockScreen";
+import type { MedicalVaultPayload } from "./crypto/vaultCrypto";
+
+const AUTO_LOCK_SECONDS = 3 * 60;
+const ACTIVITY_EVENTS = ["pointerdown", "keydown", "touchstart", "scroll"] as const;
 
 export function App() {
+  const [payload, setPayload] = useState<MedicalVaultPayload | null>(null);
+  const [cryptoKey, setCryptoKey] = useState<CryptoKey | null>(null);
+  const [salt, setSalt] = useState<Uint8Array | null>(null);
+  const [secondsRemaining, setSecondsRemaining] = useState(AUTO_LOCK_SECONDS);
+  const lockDeadline = useRef<number | null>(null);
+
+  const lockVault = useCallback(() => {
+    lockDeadline.current = null;
+    setPayload(null);
+    setCryptoKey(null);
+    setSalt(null);
+    setSecondsRemaining(AUTO_LOCK_SECONDS);
+  }, []);
+
+  const handleUnlock = useCallback((session: VaultSession) => {
+    lockDeadline.current = Date.now() + AUTO_LOCK_SECONDS * 1000;
+    setPayload(session.payload);
+    setCryptoKey(session.key);
+    setSalt(new Uint8Array(session.salt));
+    setSecondsRemaining(AUTO_LOCK_SECONDS);
+  }, []);
+
+  useEffect(() => {
+    if (!payload || !cryptoKey || !salt) {
+      return;
+    }
+
+    const refreshDeadline = () => {
+      lockDeadline.current = Date.now() + AUTO_LOCK_SECONDS * 1000;
+      setSecondsRemaining(AUTO_LOCK_SECONDS);
+    };
+
+    const updateCountdown = () => {
+      if (lockDeadline.current === null) {
+        return;
+      }
+      const remaining = Math.max(
+        0,
+        Math.ceil((lockDeadline.current - Date.now()) / 1000),
+      );
+      setSecondsRemaining(remaining);
+      if (remaining === 0) {
+        lockVault();
+      }
+    };
+
+    refreshDeadline();
+    for (const eventName of ACTIVITY_EVENTS) {
+      window.addEventListener(eventName, refreshDeadline, { passive: true });
+    }
+    const intervalId = window.setInterval(updateCountdown, 1000);
+
+    return () => {
+      for (const eventName of ACTIVITY_EVENTS) {
+        window.removeEventListener(eventName, refreshDeadline);
+      }
+      window.clearInterval(intervalId);
+    };
+  }, [payload, cryptoKey, salt, lockVault]);
+
+  const isUnlocked = payload !== null && cryptoKey !== null && salt !== null;
+  const minutes = Math.floor(secondsRemaining / 60)
+    .toString()
+    .padStart(2, "0");
+  const seconds = (secondsRemaining % 60).toString().padStart(2, "0");
+
   return (
     <div className="app-shell">
       <ConnectionBanner />
-      <main id="top" className="shell-main">
-        <section className="hero-grid" aria-labelledby="page-title">
-          <div className="hero-copy" data-enter>
-            <p className="eyebrow">
-              <span className="eyebrow-index" aria-hidden="true">
-                01
-              </span>
-              Phase 1 / Runtime
-            </p>
-            <h1 id="page-title">
-              Emergency shell for <span>zero-signal</span> situations
-            </h1>
-            <p className="hero-lede">
-              The Service Worker precaches the application shell. Network and
-              cache status update from this device.
-            </p>
-            <p className="phase-note">
-              <ShieldCheck aria-hidden="true" />
-              Vault and sensitive-data storage are not active.
-            </p>
-          </div>
-
-          <section className="runtime-card" aria-labelledby="readiness-title">
-            <div className="runtime-card-header">
-              <div>
-                <p className="eyebrow">Device telemetry</p>
-                <h2 id="readiness-title">Local runtime status</h2>
-              </div>
-              <span className="readiness-mark" aria-hidden="true">
-                <ShieldCheck />
-              </span>
-            </div>
-            <div className="runtime-content">
-              <div className="runtime-summary">
-                <p className="runtime-summary-label">External services</p>
-                <span className="runtime-state runtime-state--ready">
-                  <Check aria-hidden="true" />
-                  None configured
+      <main id="top" className="shell-main py-8 sm:py-12">
+        {isUnlocked && payload && cryptoKey && salt ? (
+          <div className="space-y-6">
+            <header className="flex flex-col justify-between gap-4 border-b border-[#2A3340] pb-5 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3">
+                <span className="grid h-11 w-11 place-items-center rounded-md border border-[#176A50] bg-[#10251F] text-[#10B981]">
+                  <ShieldCheck aria-hidden="true" className="h-5 w-5" />
                 </span>
+                <div>
+                  <p className="m-0 font-mono text-xs uppercase tracking-[0.16em] text-[#A7B0BD]">
+                    ZeroKit / Secure workspace
+                  </p>
+                  <p className="mb-0 mt-1 flex items-center gap-2 text-sm font-semibold text-[#F8FAFC]">
+                    <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+                    Vault unlocked in memory
+                  </p>
+                </div>
               </div>
-              <ul className="readiness-list" aria-label="Runtime checks">
-                <li className="readiness-row">
-                  <span className="readiness-name">
-                    <ArrowDownToLine aria-hidden="true" />
-                    Precached application shell
-                  </span>
-                  <span className="readiness-value">HTML / JS / CSS / assets</span>
-                </li>
-                <li className="readiness-row">
-                  <span className="readiness-name">
-                    <HardDrive aria-hidden="true" />
-                    Sensitive data
-                  </span>
-                  <span className="readiness-value">Storage inactive</span>
-                </li>
-                <li className="readiness-row">
-                  <span className="readiness-name">
-                    <Globe2 aria-hidden="true" />
-                    Runtime requests
-                  </span>
-                  <span className="readiness-value">No remote endpoints</span>
-                </li>
-              </ul>
-              <p className="runtime-foot">
-                <WifiOff aria-hidden="true" />
-                <span>
-                  <strong>After precaching,</strong> the active Service Worker
-                  serves the shell from this device.
+              <div
+                className={`flex min-h-11 items-center gap-3 self-start rounded-md border px-4 font-mono sm:self-auto ${
+                  secondsRemaining <= 30
+                    ? "border-[#7F2D2D] bg-[#321719] text-[#FCA5A5]"
+                    : "border-[#3A4656] bg-[#121721] text-[#F59E0B]"
+                }`}
+                role="timer"
+                aria-live="off"
+                aria-label={`Automatic lock in ${minutes} minutes ${seconds} seconds`}
+              >
+                <LockKeyhole aria-hidden="true" className="h-4 w-4" />
+                <span className="text-xs font-semibold uppercase tracking-wide">
+                  Auto-lock
                 </span>
-              </p>
+                <strong className="text-lg tabular-nums">
+                  {minutes}:{seconds}
+                </strong>
+              </div>
+            </header>
+
+            <nav
+              aria-label="Vault sections"
+              className="flex flex-wrap gap-2 border-b border-[#2A3340] pb-5"
+            >
+              <a
+                href="#medical-record"
+                className="flex min-h-11 items-center rounded-md bg-[#181F2A] px-4 text-sm font-semibold text-[#F8FAFC] ring-1 ring-[#3A4656]"
+              >
+                Medical Record
+              </a>
+              <span
+                aria-disabled="true"
+                className="flex min-h-11 items-center gap-2 rounded-md border border-[#2A3340] px-4 text-sm text-[#7D8795]"
+              >
+                Responder QR <span className="font-mono text-[10px]">PHASE 4</span>
+              </span>
+              <span
+                aria-disabled="true"
+                className="flex min-h-11 items-center gap-2 rounded-md border border-[#2A3340] px-4 text-sm text-[#7D8795]"
+              >
+                Emergency Playbooks <span className="font-mono text-[10px]">PHASE 5</span>
+              </span>
+            </nav>
+
+            <div id="medical-record">
+              <MedicalCardView
+                payload={payload}
+                cryptoKey={cryptoKey}
+                salt={salt}
+                onPayloadChange={setPayload}
+                onLock={lockVault}
+              />
             </div>
-          </section>
-        </section>
-
-        <section className="process-section" aria-labelledby="offline-flow-title">
-          <div className="process-heading">
-            <h2 id="offline-flow-title">Offline launch sequence</h2>
-            <p>Local shell / three states</p>
           </div>
-          <ol className="process-list">
-            <li className="process-step">
-              <span className="process-icon" aria-hidden="true">
-                <ArrowDownToLine />
-              </span>
-              <span>
-                <strong>Precache</strong>
-                <span>Application assets enter the local cache.</span>
-              </span>
-            </li>
-            <li className="process-step">
-              <span className="process-icon" aria-hidden="true">
-                <Check />
-              </span>
-              <span>
-                <strong>Activate</strong>
-                <span>The active worker controls the page.</span>
-              </span>
-            </li>
-            <li className="process-step">
-              <span className="process-icon" aria-hidden="true">
-                <WifiOff />
-              </span>
-              <span>
-                <strong>Launch offline</strong>
-                <span>The cached shell loads without a connection.</span>
-              </span>
-            </li>
-          </ol>
-        </section>
-
-        <footer className="shell-footer">
-          <p>ZeroKit · Offline emergency preparedness</p>
-          <span className="footer-mark">
-            <ShieldCheck aria-hidden="true" />
-            Local-first foundation
-          </span>
-        </footer>
+        ) : (
+          <VaultLockScreen onUnlock={handleUnlock} />
+        )}
       </main>
     </div>
   );

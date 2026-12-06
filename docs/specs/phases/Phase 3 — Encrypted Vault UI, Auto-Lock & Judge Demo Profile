@@ -1,0 +1,42 @@
+# Phase 3 — Encrypted Vault UI, Auto-Lock & Judge Demo Profile
+
+## Goal
+Build the tactical user interface for creating, unlocking, viewing, editing, backing up, and locking ZeroKit's encrypted medical vault—giving users and judges immediate zero-latency access to critical emergency data while enforcing automatic volatile-memory zeroization.
+
+This phase connects the Phase 2 Web Crypto & IndexedDB vault engine (`vaultCrypto.ts`, `vaultDb.ts`) to a high-contrast, field-kit UI designed under `.agents/skills/design-taste-frontend/SKILL.md`.
+
+## Build
+- **Synthetic demo profile (`src/data/demoProfile.ts`).**
+  - Provide a deterministic, clearly labeled synthetic emergency profile (`SYNTHETIC DEMO RECORD // NOT A REAL PATIENT` — e.g., blood type `O-`, severe anaphylaxis to penicillin & peanuts, EpiPen + Albuterol medications, two synthetic ICE contacts) plus a recommended demo passphrase constant for one-click judge/tester loading.
+- **Vault lock & setup screen (`src/components/VaultLockScreen.tsx`).**
+  - Detect on mount via `hasVault()` whether an encrypted vault already exists in `IndexedDB`.
+  - **First-time setup mode:** Passphrase creation input with live entropy/strength indicator, confirm passphrase field, "Load Synthetic Demo Profile" one-click button (which initializes and encrypts the demo record immediately), and "Import Encrypted Backup (.json)" file picker.
+  - **Locked vault mode:** Passphrase unlock form with clear authentication error feedback on wrong passphrase, plus "Import Backup (.json)" and "Reset / Wipe Local Vault" (with explicit confirmation) controls.
+- **Unlocked medical card & vault editor (`src/components/MedicalCardView.tsx`).**
+  - **Responder Triage Header:** High-contrast, large tabular-monospace display for Blood Type (`O-`), Full Name, DOB, and Critical Allergies badge strip so first responders can read vital alerts in under 2 seconds.
+  - **Structured Clinical & ICE Sections:** Clean instrument cards for Allergies, Active Medications, Medical Conditions, Emergency Notes, and one-tap `tel:` ICE Emergency Contacts.
+  - **Inline Edit & Re-Encrypt Flow:** Toggleable edit mode that validates fields, generates a fresh IV via `encryptVault()`, and saves the updated ciphertext envelope to `IndexedDB`.
+  - **Encrypted Backup Export & Manual Lock:** "Export Encrypted `.json`" download trigger (`serializeEnvelopeForExport`) and immediate "Lock Vault" button.
+- **3-Minute Inactivity Auto-Lock & App Integration (`src/App.tsx`).**
+  - Hold the decrypted `MedicalVaultPayload` and non-extractable `CryptoKey` strictly in React component state (RAM only).
+  - Track user activity (`pointerdown`, `keydown`, `touchstart`, `scroll`) and display a live tabular countdown timer (`03:00` → `00:00`) in the workspace header; automatically purge state and return to `VaultLockScreen` at `00:00` or when "Lock Vault" is clicked.
+
+## Constraints
+- **Zero new npm dependencies.** Do NOT run `npm install` or add any third-party packages; use existing React 19, Tailwind v4, and Phase 2 modules only.
+- **Zero plaintext persistence.** Decrypted `MedicalVaultPayload` and passphrases must live exclusively in React RAM state and be cleared immediately on lock or auto-lock timeout.
+- **Design skill compliance.** Follow `.agents/skills/design-taste-frontend/SKILL.md` strictly: matte carbon surfaces (`#0B0E14` / `#121721`), Rescue Crimson (`#EF4444`) for critical medical alerts, Verified Emerald (`#10B981`) for encryption status, tabular monospace numerals, zero external fonts/CDNs, and zero SaaS marketing fluff.
+- **Strict minimal file footprint.** Phase 3 must only add `src/data/demoProfile.ts`, `src/components/VaultLockScreen.tsx`, and `src/components/MedicalCardView.tsx`, and wire them into `src/App.tsx`. Do NOT create QR modal or emergency playbook files yet.
+
+## Acceptance checks
+1. Launching ZeroKit with an empty `IndexedDB` shows `VaultLockScreen` in setup mode with a working passphrase strength meter and "Load Synthetic Demo Profile" action.
+2. Clicking "Load Synthetic Demo Profile" encrypts the synthetic profile into `IndexedDB` (verifiable as ciphertext only in DevTools -> Application -> IndexedDB) and opens `MedicalCardView`.
+3. Editing any field (e.g., adding an allergy or ICE contact) and saving re-encrypts with a fresh IV and persists across a full browser reload (requiring the passphrase again on reload).
+4. Entering a wrong passphrase displays a clear authentication error without crashing or leaking partial state.
+5. Exporting `.json` downloads a valid encrypted envelope file, and importing it on a wiped vault restores the record after entering the passphrase.
+6. Leaving the unlocked vault idle for 3 minutes (or clicking "Lock Vault") clears decrypted data from memory and returns to `VaultLockScreen`.
+7. `npm run build` passes with zero TypeScript or Vite errors.
+
+## Not in this phase
+- Offline two-tier Responder QR Code generator and modal (`Phase 4`).
+- Zero-signal emergency playbooks and `localStorage` checklist persistence (`Phase 5`).
+- Privacy & honest limitations disclosure modal (`Phase 5`).
