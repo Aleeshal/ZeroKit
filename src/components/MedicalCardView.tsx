@@ -6,6 +6,7 @@ import {
   LockKeyhole,
   Pencil,
   Plus,
+  QrCode,
   Save,
   ShieldCheck,
   Trash2,
@@ -29,6 +30,7 @@ interface MedicalCardViewProps {
   cryptoKey: CryptoKey;
   salt: Uint8Array;
   onPayloadChange: (payload: MedicalVaultPayload) => void;
+  onOpenResponderQr: () => void;
   onLock: () => void;
 }
 
@@ -54,6 +56,7 @@ export function MedicalCardView({
   cryptoKey,
   salt,
   onPayloadChange,
+  onOpenResponderQr,
   onLock,
 }: MedicalCardViewProps) {
   const [draft, setDraft] = useState(payload);
@@ -254,6 +257,14 @@ export function MedicalCardView({
               >
                 <Download aria-hidden="true" className="h-4 w-4" />
                 Export Encrypted .json
+              </button>
+              <button
+                type="button"
+                onClick={onOpenResponderQr}
+                className="flex min-h-11 items-center justify-center gap-2 rounded-md border border-[#3A4656] px-4 text-sm font-semibold text-[#F8FAFC] hover:border-[#F59E0B]"
+              >
+                <QrCode aria-hidden="true" className="h-4 w-4" />
+                Responder QR
               </button>
               <button
                 type="button"

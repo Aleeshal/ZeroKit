@@ -1,0 +1,38 @@
+# Phase 4 — Offline Two-Tier Responder QR Transponder
+
+## Goal
+Enable first responders, paramedics, or bystanders to scan and read life-saving medical data from the user's screen with zero internet connectivity—while giving the user strict control over plaintext exposure versus encrypted handoff.
+
+This phase adds a two-tier offline QR code generator (`Tier 1: Critical Plaintext Triage Summary` and `Tier 2: Full Encrypted Vault Envelope`) rendered locally on-device with zero external QR APIs.
+
+## Build
+- **QR payload serializer (`src/crypto/qrSerializer.ts`).**
+  - **Tier 1 (`CRITICAL_SUMMARY`):** Serialize a compact, high-priority emergency triage payload (`fullName`, `bloodType`, `allergies`, primary `iceContact` name + phone, and `emergencyNotes` truncated safely within QR byte limits) into a deterministic, human-scannable plain-text or compact JSON format (`<= 450` bytes) with a live UTF-8 byte counter and capacity warning indicator.
+  - **Tier 2 (`ENCRYPTED_ENVELOPE`):** Serialize the active `EncryptedVaultEnvelope` (`version`, `kdf`, `iterations`, `saltB64`, `ivB64`, `ciphertextB64`) into a compact JSON string (`<= 1,800` bytes) so another ZeroKit instance can scan/import the full medical record offline without exposing plaintext to unauthorized scanners.
+- **Offline QR renderer & modal (`src/components/ResponderQrModal.tsx`).**
+  - Generate crisp, high-contrast black-on-white QR codes locally in-browser (using the `qrcode` npm package or zero-dependency local canvas/SVG QR encoder—never a remote URL or API) with Error Correction Level `M` or `Q` for reliable scanning under damaged screens or low light.
+  - **Two-Tier Toggle:**
+    - **Tier 1 (Emergency Responder Triage — Plaintext):** Displays an explicit Signal Amber privacy notice (`"WARNING: Displays unencrypted life-saving summary for immediate paramedic scanning"`), renders the scannable QR code on a bright white quiet-zone card, and shows a live preview of the exact encoded payload.
+    - **Tier 2 (Full Encrypted Backup QR):** Renders the ciphertext envelope QR code (`"ZERO PLAINTEXT EXPOSED — Requires user passphrase to decrypt"`), with a capacity check if oversized records exceed QR Version 40 limits.
+  - **Screen Brightness / High-Contrast Boost & PNG Download:** Include a local "Download QR PNG" button (rendered via HTML5 `<canvas>`) and clear modal close / Escape key dismissal.
+- **Wire into `src/components/MedicalCardView.tsx` & `src/App.tsx`.**
+  - Activate the **"Responder QR"** action button inside `MedicalCardView.tsx` and the navigation bar in `App.tsx` (disabled/locked when the vault is locked; opens `ResponderQrModal` when unlocked).
+
+## Constraints
+- **100% offline QR generation.** Never send medical fields or ciphertext to `api.qrserver.com`, Google Charts, or any network endpoint. If installing a local QR library (`qrcode` + `@types/qrcode` or `qr`), install only that single package and bundle it locally.
+- **Strict quiet-zone contrast.** QR codes must render dark modules (`#000000`) on a pure white background (`#FFFFFF`) with at least a 4-module quiet zone so phone cameras scan reliably even inside ZeroKit's dark tactical theme.
+- **Auto-lock safety.** Opening `ResponderQrModal` must respect `App.tsx`'s 3-minute inactivity auto-lock timer—when the vault auto-locks, `ResponderQrModal` must unmount immediately so Tier 1 plaintext never stays visible unattended.
+- **Strict minimal file footprint.** Phase 4 must only add `src/crypto/qrSerializer.ts` and `src/components/ResponderQrModal.tsx`, and update `src/components/MedicalCardView.tsx` / `src/App.tsx`. Do NOT create Phase 5 playbook or limitations files yet.
+
+## Acceptance checks
+1. Unlocking the vault (or loading the Synthetic Demo Profile) enables the **Responder QR** button and opens `ResponderQrModal`.
+2. **Tier 1 (Critical Triage)** generates a crisp, scannable QR code on a white quiet zone; scanning it with any standard smartphone camera immediately displays the synthetic patient's Name, Blood Type (`O-`), Allergies, and ICE phone number offline.
+3. **Tier 2 (Full Encrypted)** generates a QR code containing only Base64 ciphertext and KDF metadata (`PBKDF2-SHA256`), with zero readable medical strings in the payload preview.
+4. Network tab in DevTools confirms **0 outbound requests** when switching tiers or downloading the QR PNG.
+5. When the 3-minute inactivity timer expires while `ResponderQrModal` is open, the modal closes immediately and returns to `VaultLockScreen`.
+6. `npm run build` passes with zero TypeScript or Vite errors.
+
+## Not in this phase
+- Zero-signal emergency survival/first-aid playbooks (`Phase 5`).
+- `localStorage` checklist persistence (`Phase 5`).
+- Privacy & honest limitations disclosure modal (`Phase 5`).

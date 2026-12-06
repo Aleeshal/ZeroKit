@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LockKeyhole, ShieldCheck } from "lucide-react";
+import { LockKeyhole, QrCode, ShieldCheck } from "lucide-react";
 import { ConnectionBanner } from "./components/ConnectionBanner";
 import { MedicalCardView } from "./components/MedicalCardView";
+import { ResponderQrModal } from "./components/ResponderQrModal";
 import {
   VaultLockScreen,
   type VaultSession,
@@ -15,6 +16,7 @@ export function App() {
   const [payload, setPayload] = useState<MedicalVaultPayload | null>(null);
   const [cryptoKey, setCryptoKey] = useState<CryptoKey | null>(null);
   const [salt, setSalt] = useState<Uint8Array | null>(null);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [secondsRemaining, setSecondsRemaining] = useState(AUTO_LOCK_SECONDS);
   const lockDeadline = useRef<number | null>(null);
 
@@ -23,15 +25,25 @@ export function App() {
     setPayload(null);
     setCryptoKey(null);
     setSalt(null);
+    setIsQrModalOpen(false);
     setSecondsRemaining(AUTO_LOCK_SECONDS);
   }, []);
 
   const handleUnlock = useCallback((session: VaultSession) => {
+    setIsQrModalOpen(false);
     lockDeadline.current = Date.now() + AUTO_LOCK_SECONDS * 1000;
     setPayload(session.payload);
     setCryptoKey(session.key);
     setSalt(new Uint8Array(session.salt));
     setSecondsRemaining(AUTO_LOCK_SECONDS);
+  }, []);
+
+  const openResponderQr = useCallback(() => {
+    setIsQrModalOpen(true);
+  }, []);
+
+  const closeResponderQr = useCallback(() => {
+    setIsQrModalOpen(false);
   }, []);
 
   useEffect(() => {
@@ -129,12 +141,14 @@ export function App() {
               >
                 Medical Record
               </a>
-              <span
-                aria-disabled="true"
-                className="flex min-h-11 items-center gap-2 rounded-md border border-[#2A3340] px-4 text-sm text-[#7D8795]"
+              <button
+                type="button"
+                onClick={openResponderQr}
+                className="flex min-h-11 items-center gap-2 rounded-md border border-[#3A4656] px-4 text-sm font-semibold text-[#F8FAFC] hover:border-[#F59E0B]"
               >
-                Responder QR <span className="font-mono text-[10px]">PHASE 4</span>
-              </span>
+                <QrCode aria-hidden="true" className="h-4 w-4" />
+                Responder QR
+              </button>
               <span
                 aria-disabled="true"
                 className="flex min-h-11 items-center gap-2 rounded-md border border-[#2A3340] px-4 text-sm text-[#7D8795]"
@@ -149,9 +163,13 @@ export function App() {
                 cryptoKey={cryptoKey}
                 salt={salt}
                 onPayloadChange={setPayload}
+                onOpenResponderQr={openResponderQr}
                 onLock={lockVault}
               />
             </div>
+            {isQrModalOpen && (
+              <ResponderQrModal payload={payload} onClose={closeResponderQr} />
+            )}
           </div>
         ) : (
           <VaultLockScreen onUnlock={handleUnlock} />
