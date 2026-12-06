@@ -1,0 +1,40 @@
+# Phase 5 — Zero-Signal Emergency Playbooks, Checklists & Limitations Disclosure
+
+## Goal
+Complete ZeroKit's offline survival utility by bundling actionable, zero-network emergency response playbooks with persistent local progress checklists—even when the medical vault is locked—alongside an honest security and threat-model disclosure modal.
+
+This final phase rounds out the 5-phase architecture so first responders, bystanders, or users in blackouts/disasters have immediate offline protocols and clear security boundaries.
+
+## Build
+- **Bundled emergency playbook dataset (`src/data/emergencyPlaybooks.ts`).**
+  - Provide structured, offline-ready crisis action guides across core emergency scenarios (e.g., `01 Severe Bleeding & Trauma`, `02 Anaphylaxis & Airway Emergency`, `03 Earthquake & Structural Collapse`, `04 Grid Blackout & Zero-Signal Comms`), each with severity badge, immediate 30-second triage callout, ordered step-by-step action items, and critical "Do Not" warnings.
+  - Note: Playbooks contain **zero personal medical data** and are accessible **even while the vault is locked** so anyone picking up the device in an emergency can follow life-saving steps immediately.
+- **Non-sensitive checklist persistence (`src/storage/checklistStore.ts`).**
+  - Persist only boolean step-completion states (`Record<string, boolean>`) in `localStorage` under a versioned key (`zerokit.playbooks.v1`), keeping strict separation from the encrypted medical vault (`IndexedDB`).
+  - Include a "Reset Checklist" helper per playbook.
+- **Interactive playbook checklist UI (`src/components/PlaybookChecklist.tsx`).**
+  - Tactical scenario selector tabs, completion progress bar with tabular counters (`3 / 6 STEPS COMPLETE`), large touch-friendly checklist rows for high-stress use, critical warning callouts, and a per-playbook reset action.
+- **Privacy & honest limitations modal (`src/components/LimitationsModal.tsx`).**
+  - Accessible from the header/footer at any time, transparently documenting:
+    1. **What ZeroKit Protects:** At-rest `AES-256-GCM` encryption, `PBKDF2-SHA256` (`600,000` iterations), non-extractable keys in RAM, zero telemetry/cloud servers.
+    2. **Honest Threat-Model Boundaries:** Forgotten passphrases cannot be recovered (zero-knowledge), Tier 1 Responder QR intentionally exposes summary data for paramedics, unlocked browser sessions remain accessible until the 3-minute auto-lock triggers, and compromised OS/device malware is outside browser sandbox control.
+    3. **Medical Disclaimer:** Informational triage aid only—not a substitute for professional emergency medical services.
+- **Final App & README Polish (`src/App.tsx` & `README.md`).**
+  - Wire `PlaybookChecklist` (accessible in both locked and unlocked modes via top navigation tabs: `Medical Vault` and `Emergency Playbooks`) and `LimitationsModal` (`Security & Boundaries` button) into `src/App.tsx`.
+  - Update `README.md` with ZeroKit's architecture overview, security model, offline verification steps, and local setup instructions.
+
+## Constraints
+- **Zero new npm dependencies.** Do NOT run `npm install`; use existing React 19, Tailwind v4, and browser APIs only.
+- **Strict data separation.** `checklistStore.ts` may store only playbook step IDs and booleans in `localStorage`—never medical fields, names, or passphrases.
+- **Locked-mode availability.** Emergency Playbooks and Security Boundaries must remain viewable without unlocking the vault, while Medical Vault and Responder QR remain strictly locked behind passphrase authentication.
+- **Design skill compliance.** Follow `.agents/skills/design-taste-frontend/SKILL.md` strictly: matte carbon (`#0B0E14` / `#121721`), Rescue Crimson (`#EF4444`), Signal Amber (`#F59E0B`), Verified Emerald (`#10B981`), tabular monospace counters, and zero external fonts or network calls.
+
+## Acceptance checks
+1. **Emergency Playbooks** are accessible immediately on launch (even before unlocking or creating a vault) and when unlocked.
+2. Checking off steps in a playbook updates the tabular progress counter and persists across a full offline page reload via `localStorage`, while `IndexedDB` remains untouched.
+3. Clicking **Security & Boundaries** opens `LimitationsModal` with clear cryptographic guarantees, zero-knowledge recovery warning, and medical disclaimer.
+4. DevTools Network tab confirms **0 outbound requests** across all 5 phases (Vault, Responder QR, Playbooks, Security Modal).
+5. `npm run build` compiles `tsc -b && vite build` and generates the Service Worker precache manifest with zero TypeScript or Vite errors.
+
+## Not in this phase
+- Cloud sync, backend APIs, user accounts, or external telemetry (explicitly excluded by ZeroKit's zero-network architecture).
