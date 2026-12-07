@@ -7,30 +7,48 @@ import {
   WifiOff,
 } from "lucide-react";
 
-type CacheStatus = "loading" | "ready" | "unsupported" | "error";
+export type CacheStatus = "loading" | "ready" | "unsupported" | "error";
+export type AppScreen = "landing" | "workspace";
 
 const serviceWorkerErrorEvent = "zerokit:service-worker-error";
 
-export function ConnectionBanner() {
+interface ConnectionBannerProps {
+  screen: AppScreen;
+  onCacheStatusChange: (status: CacheStatus) => void;
+  onEnterWorkspace: () => void;
+  onReturnHome: () => void;
+}
+
+export function ConnectionBanner({
+  screen,
+  onCacheStatusChange,
+  onEnterWorkspace,
+  onReturnHome,
+}: ConnectionBannerProps) {
   const [isOnline, setIsOnline] = useState(
     () => typeof navigator !== "undefined" && navigator.onLine,
   );
   const [cacheStatus, setCacheStatus] = useState<CacheStatus>("loading");
 
   useEffect(() => {
+    const reportCacheStatus = (status: CacheStatus) => {
+      setCacheStatus(status);
+      onCacheStatusChange(status);
+    };
+    const handleServiceWorkerError = () => reportCacheStatus("error");
     const updateNetworkStatus = () => setIsOnline(navigator.onLine);
     window.addEventListener("online", updateNetworkStatus);
     window.addEventListener("offline", updateNetworkStatus);
 
     if (!("serviceWorker" in navigator)) {
-      setCacheStatus("unsupported");
-      window.addEventListener(serviceWorkerErrorEvent, handleRegistrationError);
+      reportCacheStatus("unsupported");
+      window.addEventListener(serviceWorkerErrorEvent, handleServiceWorkerError);
       return () => {
         window.removeEventListener("online", updateNetworkStatus);
         window.removeEventListener("offline", updateNetworkStatus);
         window.removeEventListener(
           serviceWorkerErrorEvent,
-          handleRegistrationError,
+          handleServiceWorkerError,
         );
       };
     }
@@ -38,11 +56,9 @@ export function ConnectionBanner() {
     const serviceWorker = navigator.serviceWorker;
     const updateCacheStatus = () => {
       if (serviceWorker.controller) {
-        setCacheStatus("ready");
+        reportCacheStatus("ready");
       }
     };
-
-    const handleServiceWorkerError = () => setCacheStatus("error");
 
     serviceWorker.addEventListener("controllerchange", updateCacheStatus);
     window.addEventListener(
@@ -54,12 +70,12 @@ export function ConnectionBanner() {
     void serviceWorker.ready
       .then((registration) => {
         if (registration.active && serviceWorker.controller) {
-          setCacheStatus("ready");
+          reportCacheStatus("ready");
         }
       })
       .catch((error: unknown) => {
         console.error("ZeroKit could not confirm Service Worker readiness.", error);
-        setCacheStatus("error");
+        reportCacheStatus("error");
       });
 
     return () => {
@@ -71,11 +87,7 @@ export function ConnectionBanner() {
         handleServiceWorkerError,
       );
     };
-  }, []);
-
-  function handleRegistrationError() {
-    setCacheStatus("error");
-  }
+  }, [onCacheStatusChange]);
 
   const cacheLabel = {
     loading: "Caching Assets",
@@ -92,11 +104,19 @@ export function ConnectionBanner() {
         : AlertTriangle;
 
   return (
-    <header className="topbar">
+    <header className={`topbar topbar--${screen}`}>
       <a className="skip-link" href="#top">
         Skip to content
       </a>
-      <a className="brand" href="#top" aria-label="ZeroKit home">
+      <a
+        className="brand"
+        href="#field-manual"
+        aria-label="ZeroKit home"
+        onClick={(event) => {
+          event.preventDefault();
+          onReturnHome();
+        }}
+      >
         <img className="brand-mark" src="/zerokit-logo.svg" alt="" />
         <span>ZeroKit</span>
       </a>
@@ -128,6 +148,15 @@ export function ConnectionBanner() {
           <strong>{cacheLabel}</strong>
         </div>
       </div>
+      {screen === "landing" && (
+        <button
+          type="button"
+          className="topbar-enter"
+          onClick={onEnterWorkspace}
+        >
+          Enter Workspace →
+        </button>
+      )}
     </header>
   );
 }

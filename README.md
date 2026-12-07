@@ -39,8 +39,8 @@ worker.
   The browser does not guarantee secure erasure of JavaScript memory.
 - **Responder QR:** Tier 1 is an intentionally plaintext, compact triage
   summary. Tier 2 encodes the encrypted vault envelope. Both tiers enforce a
-  280-byte payload ceiling; oversized envelopes are refused. QR generation
-  runs locally in the browser.
+  450-byte Tier 1 and 1,200-byte Tier 2 payload ceiling, with Error Correction
+  M and L respectively. QR generation runs locally in the browser.
 - **Emergency playbooks:** Five bundled offline scenarios have actionable
   steps and warnings. The versioned `zerokit.playbooks.v1` localStorage entry
   contains only known playbook step IDs mapped to completion booleans. It does

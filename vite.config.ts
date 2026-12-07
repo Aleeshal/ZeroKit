@@ -18,8 +18,8 @@ export default defineConfig({
         short_name: "ZeroKit",
         description:
           "An offline-first emergency preparedness kit for zero-signal situations.",
-        theme_color: "#0B0E14",
-        background_color: "#0B0E14",
+        theme_color: "#F4E1D5",
+        background_color: "#F4E1D5",
         display: "standalone",
         orientation: "portrait",
         scope: "/",

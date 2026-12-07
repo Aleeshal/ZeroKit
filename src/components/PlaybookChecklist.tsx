@@ -85,17 +85,17 @@ export function PlaybookChecklist() {
 
   return (
     <section className="space-y-6" aria-labelledby="playbooks-title">
-      <header className="border-b border-[#2A3340] pb-5">
-        <p className="mb-2 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#F59E0B]">
+      <header className="border-b border-[#848058] pb-5">
+        <p className="mb-2 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#6A2226]">
           Zero-signal field protocols
         </p>
-        <h1
+        <h2
           id="playbooks-title"
-          className="mb-3 text-3xl font-semibold tracking-tight text-[#F8FAFC] sm:text-4xl"
+          className="mb-3 text-3xl font-semibold tracking-tight text-[#6A2226] sm:text-4xl"
         >
           Emergency Playbooks
-        </h1>
-        <p className="m-0 max-w-3xl text-sm leading-6 text-[#A7B0BD]">
+        </h2>
+        <p className="m-0 max-w-3xl text-sm leading-6 text-[#595639]">
           Offline checklists for urgent situations. Keep yourself safe, contact
           local emergency services when possible, and follow instructions from
           qualified responders.
@@ -116,16 +116,16 @@ export function PlaybookChecklist() {
               aria-pressed={selected}
               className={`flex min-h-14 items-center justify-between gap-3 rounded-md border px-4 py-3 text-left text-sm font-semibold transition-colors ${
                 selected
-                  ? "border-[#F59E0B] bg-[#211B10] text-[#F8FAFC]"
-                  : "border-[#2A3340] bg-[#121721] text-[#A7B0BD] hover:border-[#536172] hover:text-[#F8FAFC]"
+                  ? "border-[#6A2226] bg-[#6A2226] text-[#F4E1D5]"
+                  : "border-[#848058] bg-[#F4E1D5] text-[#595639] hover:border-[#6A2226] hover:text-[#6A2226]"
               }`}
             >
               <span>{item.title}</span>
               <span
                 className={`shrink-0 font-mono text-[10px] uppercase tracking-wider ${
                   item.severity === "CRITICAL"
-                    ? "text-[#FCA5A5]"
-                    : "text-[#F59E0B]"
+                    ? "text-[#6A2226]"
+                    : "text-[#6A2226]"
                 }`}
               >
                 {item.severity}
@@ -135,27 +135,27 @@ export function PlaybookChecklist() {
         })}
       </nav>
 
-      <div className="rounded-lg border border-[#2A3340] bg-[#121721]">
-        <div className="border-b border-[#2A3340] p-5 sm:p-6">
+      <div className="rounded-lg border border-[#848058] bg-[#F4E1D5]">
+        <div className="border-b border-[#848058] p-5 sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
             <div className="max-w-3xl">
-              <div className="mb-3 flex items-center gap-2 text-[#F59E0B]">
+              <div className="mb-3 flex items-center gap-2 text-[#6A2226]">
                 <ShieldAlert aria-hidden="true" className="h-5 w-5" />
                 <span className="font-mono text-xs font-semibold uppercase tracking-wider">
                   Immediate triage
                 </span>
               </div>
-              <h2 className="mb-2 text-xl font-semibold text-[#F8FAFC] sm:text-2xl">
+              <h3 className="mb-2 text-xl font-semibold text-[#6A2226] sm:text-2xl">
                 {playbook.title}
-              </h2>
-              <p className="m-0 text-sm leading-6 text-[#D3D9E1]">
+              </h3>
+              <p className="m-0 text-sm leading-6 text-[#595639]">
                 {playbook.triageSummary}
               </p>
             </div>
             <button
               type="button"
               onClick={handleReset}
-              className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border border-[#3A4656] px-4 text-sm font-semibold text-[#F8FAFC] transition-colors hover:border-[#EF4444] hover:text-[#FCA5A5]"
+              className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-md border border-[#848058] px-4 text-sm font-semibold text-[#595639] transition-colors hover:border-[#6A2226] hover:text-[#6A2226]"
             >
               <RotateCcw aria-hidden="true" className="h-4 w-4" />
               Reset checklist
@@ -164,15 +164,15 @@ export function PlaybookChecklist() {
 
           <div className="mt-6">
             <div className="mb-2 flex items-center justify-between gap-3 font-mono text-xs uppercase tracking-wider">
-              <span className="text-[#A7B0BD]">Scenario completion</span>
-              <span className="tabular-nums text-[#F8FAFC]">
+              <span className="text-[#595639]">Scenario completion</span>
+              <span className="tabular-nums text-[#595639]">
                 {completedCount.toString().padStart(2, "0")} /{" "}
                 {playbook.steps.length.toString().padStart(2, "0")}{" "}
-                <span className="text-[#7D8795]">· {progressPercent}%</span>
+                <span className="text-[#595639]">· {progressPercent}%</span>
               </span>
             </div>
             <div
-              className="h-2 overflow-hidden rounded-full bg-[#2A3340]"
+              className="h-2 overflow-hidden rounded-full bg-[#848058]"
               role="progressbar"
               aria-label={`${playbook.title} completion`}
               aria-valuemin={0}
@@ -181,14 +181,14 @@ export function PlaybookChecklist() {
               aria-valuetext={`${completedCount} of ${playbook.steps.length} steps complete`}
             >
               <div
-                className="h-full rounded-full bg-[#10B981] transition-[width]"
+                className="h-full rounded-full bg-[#6A2226] transition-[width]"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
           </div>
         </div>
 
-        <ol className="m-0 list-none divide-y divide-[#2A3340] p-0">
+        <ol className="m-0 list-none divide-y divide-[#848058] p-0">
           {playbook.steps.map((step, index) => {
             const checked = completedSteps[step.id] === true;
             return (
@@ -198,14 +198,14 @@ export function PlaybookChecklist() {
                   role="checkbox"
                   aria-checked={checked}
                   onClick={() => handleToggle(step.id)}
-                  className="flex min-h-20 w-full items-start gap-4 px-5 py-5 text-left transition-colors hover:bg-[#181F2A] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F59E0B] sm:px-6"
+                  className="flex min-h-20 w-full items-start gap-4 px-5 py-5 text-left transition-colors hover:bg-[#F4E1D5] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#6A2226] sm:px-6"
                 >
                   <span
                     aria-hidden="true"
                     className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded border font-mono text-xs ${
                       checked
-                        ? "border-[#10B981] bg-[#10251F] text-[#10B981]"
-                        : "border-[#536172] text-[#A7B0BD]"
+                        ? "border-[#6A2226] bg-[#F4E1D5] text-[#6A2226]"
+                        : "border-[#848058] text-[#595639]"
                     }`}
                   >
                     {checked ? <Check className="h-4 w-4" /> : (index + 1).toString().padStart(2, "0")}
@@ -213,12 +213,12 @@ export function PlaybookChecklist() {
                   <span className="min-w-0 flex-1">
                     <span
                       className={`block text-sm font-semibold ${
-                        checked ? "text-[#A7B0BD]" : "text-[#F8FAFC]"
+                        checked ? "text-[#595639]" : "text-[#595639]"
                       }`}
                     >
                       {step.title}
                     </span>
-                    <span className="mt-1 block text-sm leading-6 text-[#A7B0BD]">
+                    <span className="mt-1 block text-sm leading-6 text-[#595639]">
                       {step.instructions}
                     </span>
                   </span>
@@ -228,12 +228,12 @@ export function PlaybookChecklist() {
           })}
         </ol>
 
-        <div className="space-y-3 border-t border-[#2A3340] p-5 sm:p-6">
-          <h3 className="m-0 flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#FCA5A5]">
+        <div className="space-y-3 border-t border-[#848058] p-5 sm:p-6">
+          <h3 className="m-0 flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#6A2226]">
             <AlertTriangle aria-hidden="true" className="h-4 w-4" />
             Critical warnings
           </h3>
-          <ul className="m-0 space-y-2 pl-5 text-sm leading-6 text-[#FECACA]">
+          <ul className="m-0 space-y-2 pl-5 text-sm leading-6 text-[#6A2226]">
             {playbook.criticalWarnings.map((warning) => (
               <li key={warning}>{warning}</li>
             ))}
@@ -243,21 +243,21 @@ export function PlaybookChecklist() {
 
       {storageError && (
         <div
-          className="flex flex-col gap-3 rounded-md border border-[#7F2D2D] bg-[#321719] p-4 text-sm text-[#FECACA] sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-md border border-[#6A2226] bg-[#F4E1D5] p-4 text-sm text-[#6A2226] sm:flex-row sm:items-center sm:justify-between"
           role="alert"
         >
           <p className="m-0">{storageError}</p>
           <button
             type="button"
             onClick={handleRetryStorage}
-            className="min-h-11 shrink-0 rounded-md border border-[#A63A3A] px-4 font-semibold text-[#FECACA] hover:bg-[#4A2022]"
+            className="min-h-11 shrink-0 rounded-md border border-[#6A2226] px-4 font-semibold text-[#6A2226] hover:bg-[#6A2226] hover:text-[#F4E1D5]"
           >
             Retry storage
           </button>
         </div>
       )}
 
-      <p className="m-0 border-t border-[#2A3340] pt-4 text-xs leading-5 text-[#7D8795]">
+      <p className="m-0 border-t border-[#848058] pt-4 text-xs leading-5 text-[#595639]">
         Checklist progress is stored on this device as step-completion flags
         only. It contains no medical record data or passphrases.
       </p>

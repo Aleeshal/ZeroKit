@@ -57,7 +57,7 @@ export function LimitationsModal({ onClose }: LimitationsModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/80 p-3 sm:p-6"
+      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#595639] p-3 sm:p-6"
       onMouseDown={handleBackdropClick}
     >
       <div
@@ -66,16 +66,16 @@ export function LimitationsModal({ onClose }: LimitationsModalProps) {
         aria-modal="true"
         aria-labelledby="limitations-title"
         aria-describedby="limitations-intro"
-        className="my-auto max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-lg border border-[#3A4656] bg-[#121721] shadow-2xl"
+        className="my-auto max-h-[92vh] w-full max-w-3xl overflow-y-auto border border-[#848058] bg-[#F4E1D5]"
       >
-        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#2A3340] bg-[#121721] px-5 py-5 sm:px-7">
+        <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#848058] bg-[#F4E1D5] px-5 py-5 sm:px-7">
           <div>
-            <p className="mb-2 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#F59E0B]">
+            <p className="mb-2 font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#6A2226]">
               Security & boundaries
             </p>
             <h2
               id="limitations-title"
-              className="m-0 text-2xl font-semibold tracking-tight text-[#F8FAFC] sm:text-3xl"
+              className="m-0 text-2xl font-semibold tracking-tight text-[#6A2226] sm:text-3xl"
             >
               Know what this vault can protect
             </h2>
@@ -85,7 +85,7 @@ export function LimitationsModal({ onClose }: LimitationsModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close Security & Boundaries"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-[#3A4656] text-[#D3D9E1] hover:border-[#F59E0B] hover:text-[#F8FAFC] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#F59E0B]"
+            className="grid h-11 w-11 shrink-0 place-items-center border border-[#848058] text-[#595639] hover:border-[#6A2226] hover:text-[#6A2226] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#6A2226]"
           >
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -94,18 +94,18 @@ export function LimitationsModal({ onClose }: LimitationsModalProps) {
         <div className="space-y-5 px-5 py-6 sm:px-7">
           <p
             id="limitations-intro"
-            className="m-0 text-sm leading-6 text-[#D3D9E1]"
+            className="m-0 text-sm leading-6 text-[#595639]"
           >
             ZeroKit is an offline-first preparedness tool, not a medical
             service, a substitute for emergency responders, or protection
             against a compromised device.
           </p>
 
-          <section className="rounded-md border border-[#176A50] bg-[#10251F] p-4 sm:p-5">
-            <h3 className="mb-2 font-semibold text-[#10B981]">
+          <section className="rounded-md border border-[#848058] bg-[#F4E1D5] p-4 sm:p-5">
+            <h3 className="mb-2 font-semibold text-[#6A2226]">
               Local encryption at rest
             </h3>
-            <p className="m-0 text-sm leading-6 text-[#D3D9E1]">
+            <p className="m-0 text-sm leading-6 text-[#595639]">
               The vault derives a 256-bit key with PBKDF2-HMAC-SHA-256 using
               600,000 iterations, then encrypts the record with AES-256-GCM and
               a fresh random IV. The non-extractable CryptoKey and decrypted
@@ -114,11 +114,11 @@ export function LimitationsModal({ onClose }: LimitationsModalProps) {
             </p>
           </section>
 
-          <section className="rounded-md border border-[#3A4656] bg-[#0B0E14] p-4 sm:p-5">
-            <h3 className="mb-2 font-semibold text-[#F8FAFC]">
+          <section className="rounded-md border border-[#848058] bg-[#F4E1D5] p-4 sm:p-5">
+            <h3 className="mb-2 font-semibold text-[#6A2226]">
               Passphrase and recovery
             </h3>
-            <p className="m-0 text-sm leading-6 text-[#A7B0BD]">
+            <p className="m-0 text-sm leading-6 text-[#595639]">
               ZeroKit does not store or recover your passphrase. If it is lost,
               the encrypted vault cannot be unlocked; keep a secure copy of
               your passphrase and an encrypted backup. Anyone who obtains the
@@ -130,11 +130,11 @@ export function LimitationsModal({ onClose }: LimitationsModalProps) {
             </p>
           </section>
 
-          <section className="rounded-md border border-[#6D4B14] bg-[#211B10] p-4 sm:p-5">
-            <h3 className="mb-2 font-semibold text-[#F59E0B]">
+          <section className="rounded-md border border-[#848058] bg-[#F4E1D5] p-4 sm:p-5">
+            <h3 className="mb-2 font-semibold text-[#6A2226]">
               Tier 1 responder QR shares plaintext
             </h3>
-            <p className="m-0 text-sm leading-6 text-[#FDE68A]">
+            <p className="m-0 text-sm leading-6 text-[#595639]">
               Tier 1 is deliberately readable without ZeroKit: scanning it
               exposes its limited triage summary, and a camera or screenshot
               can retain a copy. Use it only when you accept that disclosure.
@@ -143,11 +143,11 @@ export function LimitationsModal({ onClose }: LimitationsModalProps) {
             </p>
           </section>
 
-          <section className="rounded-md border border-[#3A4656] bg-[#0B0E14] p-4 sm:p-5">
-            <h3 className="mb-2 font-semibold text-[#F8FAFC]">
+          <section className="rounded-md border border-[#848058] bg-[#F4E1D5] p-4 sm:p-5">
+            <h3 className="mb-2 font-semibold text-[#6A2226]">
               Inactivity lock and device limits
             </h3>
-            <p className="m-0 text-sm leading-6 text-[#A7B0BD]">
+            <p className="m-0 text-sm leading-6 text-[#595639]">
               The vault locks after three minutes without detected activity and
               clears the key and payload from React state. This is not a
               guaranteed secure memory wipe. A person using an unlocked device,
@@ -158,17 +158,17 @@ export function LimitationsModal({ onClose }: LimitationsModalProps) {
           </section>
 
           <section
-            className="rounded-md border border-[#7F2D2D] bg-[#321719] p-4 sm:p-5"
+            className="rounded-md border border-[#6A2226] bg-[#F4E1D5] p-4 sm:p-5"
             aria-labelledby="medical-disclaimer-title"
           >
             <h3
               id="medical-disclaimer-title"
-              className="mb-2 flex items-center gap-2 font-semibold text-[#FCA5A5]"
+              className="mb-2 flex items-center gap-2 font-semibold text-[#6A2226]"
             >
               <AlertTriangle aria-hidden="true" className="h-4 w-4" />
               Medical and emergency disclaimer
             </h3>
-            <p className="m-0 text-sm leading-6 text-[#FECACA]">
+            <p className="m-0 text-sm leading-6 text-[#6A2226]">
               Playbooks are general preparedness information, not diagnosis,
               treatment, or professional training. Situations vary; follow
               local emergency-service instructions and seek qualified medical
@@ -177,11 +177,11 @@ export function LimitationsModal({ onClose }: LimitationsModalProps) {
             </p>
           </section>
 
-          <div className="flex justify-end border-t border-[#2A3340] pt-4">
+          <div className="flex justify-end border-t border-[#848058] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-11 rounded-md bg-[#F59E0B] px-5 text-sm font-semibold text-[#0B0E14] transition hover:brightness-110"
+              className="min-h-11 bg-[#6A2226] px-5 text-sm font-semibold text-[#F4E1D5] transition hover:bg-[#595639]"
             >
               I understand
             </button>
