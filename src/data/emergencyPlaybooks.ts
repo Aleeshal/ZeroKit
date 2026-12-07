@@ -192,4 +192,54 @@ export const EMERGENCY_PLAYBOOKS: readonly EmergencyPlaybook[] = [
       "Do not drive through floodwater or approach damaged electrical equipment.",
     ],
   },
+  {
+    id: "lost-wallet-compromised-phone",
+    title: "Lost Wallet & Compromised Phone",
+    severity: "HIGH",
+    triageSummary:
+      "Prioritize personal safety, secure payment methods and accounts from a trusted device, and use only official recovery channels.",
+    steps: [
+      {
+        id: "loss-move-to-safety",
+        title: "Move to a safe place",
+        instructions:
+          "Do not confront or pursue a suspected thief. If anyone is in immediate danger, contact local emergency services when possible.",
+      },
+      {
+        id: "loss-secure-device",
+        title: "Secure the missing device",
+        instructions:
+          "From a trusted device, use the device maker’s official recovery tools to lock it and sign out sessions. If you cannot access those tools, contact the provider through a known official channel.",
+      },
+      {
+        id: "loss-suspend-sim",
+        title: "Contact your mobile carrier",
+        instructions:
+          "Ask the carrier to suspend a missing SIM or service and protect the account against unauthorized changes. Use a phone number or contact method you already trust.",
+      },
+      {
+        id: "loss-protect-accounts",
+        title: "Protect important online accounts",
+        instructions:
+          "From a trusted device, secure your primary email and financial accounts first: change passwords, revoke unknown sessions, and review recovery and multi-factor settings.",
+      },
+      {
+        id: "loss-freeze-payment-cards",
+        title: "Freeze cards and report missing documents",
+        instructions:
+          "Contact card issuers using a number from a trusted statement or official material to freeze missing cards and review recent activity. Follow the issuing authority’s process for lost identification.",
+      },
+      {
+        id: "loss-notify-contacts",
+        title: "Notify contacts and keep a record",
+        instructions:
+          "Tell trusted contacts to verify unusual requests supposedly from you. Record report reference numbers and follow up with the carrier, bank, and relevant authorities.",
+      },
+    ],
+    criticalWarnings: [
+      "Do not confront a suspected thief or disclose a passphrase, password, or one-time verification code to someone who contacts you.",
+      "Avoid recovery links in unsolicited messages. Navigate through a provider’s official app or other contact details you already trust.",
+      "A remote lock or erase command may need network access before it takes effect. Continue account and payment protections even if the device appears unreachable.",
+    ],
+  },
 ];

@@ -33,7 +33,6 @@ export interface EncryptedVaultEnvelope {
   saltB64: string;
   ivB64: string;
   ciphertextB64: string;
-  updatedAt: string;
 }
 
 export const VAULT_KDF_ITERATIONS = 600000;
@@ -59,8 +58,8 @@ const envelopeKeys = [
   "saltB64",
   "ivB64",
   "ciphertextB64",
-  "updatedAt",
 ];
+const legacyEnvelopeKeys = [...envelopeKeys, "updatedAt"];
 
 export class VaultAuthenticationError extends Error {
   constructor(options?: ErrorOptions) {
@@ -149,8 +148,7 @@ export function validateEncryptedVaultEnvelope(
     value.iterations !== VAULT_KDF_ITERATIONS ||
     typeof value.saltB64 !== "string" ||
     typeof value.ivB64 !== "string" ||
-    typeof value.ciphertextB64 !== "string" ||
-    !isValidTimestamp(value.updatedAt)
+    typeof value.ciphertextB64 !== "string"
   ) {
     throw new TypeError("Encrypted vault envelope contains invalid field values.");
   }
@@ -162,6 +160,30 @@ export function validateEncryptedVaultEnvelope(
   ) {
     throw new TypeError("Encrypted vault envelope contains invalid cryptographic data.");
   }
+}
+
+export function normalizeEncryptedVaultEnvelope(
+  value: unknown,
+): EncryptedVaultEnvelope {
+  if (isRecord(value) && hasExactKeys(value, legacyEnvelopeKeys)) {
+    if (!isValidTimestamp(value.updatedAt)) {
+      throw new TypeError("Legacy encrypted vault metadata is invalid.");
+    }
+
+    const envelope = {
+      version: value.version,
+      kdf: value.kdf,
+      iterations: value.iterations,
+      saltB64: value.saltB64,
+      ivB64: value.ivB64,
+      ciphertextB64: value.ciphertextB64,
+    };
+    validateEncryptedVaultEnvelope(envelope);
+    return envelope;
+  }
+
+  validateEncryptedVaultEnvelope(value);
+  return value;
 }
 
 function webCrypto(): Crypto {
@@ -216,17 +238,6 @@ export async function deriveVaultKey(
   );
 }
 
-export async function encryptVault(
-  payload: MedicalVaultPayload,
-  passphrase: string,
-  salt: Uint8Array = randomBytes(VAULT_SALT_BYTES),
-): Promise<EncryptedVaultEnvelope> {
-  validateMedicalVaultPayload(payload);
-  const saltCopy = new Uint8Array(salt);
-  const key = await deriveVaultKey(passphrase, saltCopy);
-  return encryptVaultWithKey(payload, key, saltCopy);
-}
-
 export async function encryptVaultWithKey(
   payload: MedicalVaultPayload,
   key: CryptoKey,
@@ -253,18 +264,7 @@ export async function encryptVaultWithKey(
     saltB64: bytesToBase64(salt),
     ivB64: bytesToBase64(iv),
     ciphertextB64: bytesToBase64(arrayBufferToBytes(ciphertext)),
-    updatedAt: payload.updatedAt,
   };
-}
-
-export async function decryptVault(
-  envelope: EncryptedVaultEnvelope,
-  passphrase: string,
-): Promise<MedicalVaultPayload> {
-  validateEncryptedVaultEnvelope(envelope);
-  const salt = base64ToBytes(envelope.saltB64);
-  const key = await deriveVaultKey(passphrase, salt);
-  return decryptVaultWithKey(envelope, key);
 }
 
 export async function decryptVaultWithKey(

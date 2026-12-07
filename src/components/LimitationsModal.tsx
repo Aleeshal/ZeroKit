@@ -122,7 +122,11 @@ export function LimitationsModal({ onClose }: LimitationsModalProps) {
               ZeroKit does not store or recover your passphrase. If it is lost,
               the encrypted vault cannot be unlocked; keep a secure copy of
               your passphrase and an encrypted backup. Anyone who obtains the
-              passphrase and backup may be able to decrypt the record.
+              passphrase and backup may be able to decrypt the record. Clearing
+              this site’s browser data can permanently delete the local vault
+              and checklist progress. A vault created by an earlier build with
+              a shared demo passphrase must not be used for personal data; reset
+              it and create a new vault with your own private passphrase.
             </p>
           </section>
 

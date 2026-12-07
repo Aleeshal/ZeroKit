@@ -15,7 +15,10 @@ import {
   VaultLockScreen,
   type VaultSession,
 } from "./components/VaultLockScreen";
-import type { MedicalVaultPayload } from "./crypto/vaultCrypto";
+import type {
+  EncryptedVaultEnvelope,
+  MedicalVaultPayload,
+} from "./crypto/vaultCrypto";
 
 const AUTO_LOCK_SECONDS = 3 * 60;
 const ACTIVITY_EVENTS = ["pointerdown", "keydown", "touchstart", "scroll"] as const;
@@ -25,6 +28,8 @@ export function App() {
   const [payload, setPayload] = useState<MedicalVaultPayload | null>(null);
   const [cryptoKey, setCryptoKey] = useState<CryptoKey | null>(null);
   const [salt, setSalt] = useState<Uint8Array | null>(null);
+  const [envelope, setEnvelope] = useState<EncryptedVaultEnvelope | null>(null);
+  const [isReadOnlyDemo, setIsReadOnlyDemo] = useState(false);
   const [activeView, setActiveView] = useState<AppView>("playbooks");
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const [isLimitationsOpen, setIsLimitationsOpen] = useState(false);
@@ -36,6 +41,8 @@ export function App() {
     setPayload(null);
     setCryptoKey(null);
     setSalt(null);
+    setEnvelope(null);
+    setIsReadOnlyDemo(false);
     setIsQrModalOpen(false);
     setSecondsRemaining(AUTO_LOCK_SECONDS);
   }, []);
@@ -47,6 +54,8 @@ export function App() {
     setPayload(session.payload);
     setCryptoKey(session.key);
     setSalt(new Uint8Array(session.salt));
+    setEnvelope(session.envelope);
+    setIsReadOnlyDemo(session.isReadOnlyDemo);
     setSecondsRemaining(AUTO_LOCK_SECONDS);
   }, []);
 
@@ -105,7 +114,11 @@ export function App() {
     };
   }, [payload, cryptoKey, salt, lockVault]);
 
-  const isUnlocked = payload !== null && cryptoKey !== null && salt !== null;
+  const isUnlocked =
+    payload !== null &&
+    cryptoKey !== null &&
+    salt !== null &&
+    envelope !== null;
   const minutes = Math.floor(secondsRemaining / 60)
     .toString()
     .padStart(2, "0");
@@ -224,12 +237,15 @@ export function App() {
 
           {activeView === "playbooks" ? (
             <PlaybookChecklist />
-          ) : isUnlocked && payload && cryptoKey && salt ? (
+          ) : isUnlocked && payload && cryptoKey && salt && envelope ? (
             <MedicalCardView
               payload={payload}
               cryptoKey={cryptoKey}
               salt={salt}
+              envelope={envelope}
+              isReadOnlyDemo={isReadOnlyDemo}
               onPayloadChange={setPayload}
+              onEnvelopeChange={setEnvelope}
               onOpenResponderQr={openResponderQr}
               onLock={lockVault}
             />
@@ -237,8 +253,17 @@ export function App() {
             <VaultLockScreen onUnlock={handleUnlock} />
           )}
 
-          {isUnlocked && activeView === "vault" && isQrModalOpen && payload && (
-            <ResponderQrModal payload={payload} onClose={closeResponderQr} />
+          {isUnlocked &&
+            activeView === "vault" &&
+            isQrModalOpen &&
+            payload &&
+            envelope && (
+              <ResponderQrModal
+                payload={payload}
+                envelope={envelope}
+                allowTier2={!isReadOnlyDemo}
+                onClose={closeResponderQr}
+              />
           )}
           {isLimitationsOpen && (
             <LimitationsModal onClose={closeLimitations} />

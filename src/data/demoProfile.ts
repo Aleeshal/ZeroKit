@@ -2,7 +2,6 @@ import type { MedicalVaultPayload } from "../crypto/vaultCrypto";
 
 export const SYNTHETIC_DEMO_LABEL =
   "SYNTHETIC DEMO RECORD // NOT A REAL PATIENT";
-export const DEMO_PASSPHRASE = "ZeroKit-Demo-Only-2026!";
 
 export const SYNTHETIC_DEMO_PROFILE: MedicalVaultPayload = {
   fullName: "Jordan Sample",

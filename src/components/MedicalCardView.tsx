@@ -16,10 +16,10 @@ import {
   encryptVaultWithKey,
   validateMedicalVaultPayload,
   type EmergencyContact,
+  type EncryptedVaultEnvelope,
   type MedicalVaultPayload,
 } from "../crypto/vaultCrypto";
 import {
-  loadEncryptedVault,
   saveEncryptedVault,
   serializeEnvelopeForExport,
 } from "../storage/vaultDb";
@@ -29,7 +29,10 @@ interface MedicalCardViewProps {
   payload: MedicalVaultPayload;
   cryptoKey: CryptoKey;
   salt: Uint8Array;
+  envelope: EncryptedVaultEnvelope;
+  isReadOnlyDemo: boolean;
   onPayloadChange: (payload: MedicalVaultPayload) => void;
+  onEnvelopeChange: (envelope: EncryptedVaultEnvelope) => void;
   onOpenResponderQr: () => void;
   onLock: () => void;
 }
@@ -55,7 +58,10 @@ export function MedicalCardView({
   payload,
   cryptoKey,
   salt,
+  envelope,
+  isReadOnlyDemo,
   onPayloadChange,
+  onEnvelopeChange,
   onOpenResponderQr,
   onLock,
 }: MedicalCardViewProps) {
@@ -92,6 +98,10 @@ export function MedicalCardView({
   }
 
   function startEditing() {
+    if (isReadOnlyDemo) {
+      return;
+    }
+
     setDraft({
       ...payload,
       allergies: [...payload.allergies],
@@ -108,6 +118,11 @@ export function MedicalCardView({
     event.preventDefault();
     setError("");
     setNotice("");
+
+    if (isReadOnlyDemo) {
+      setError("The temporary synthetic demo is read-only.");
+      return;
+    }
 
     const updatedPayload: MedicalVaultPayload = {
       ...draft,
@@ -147,6 +162,7 @@ export function MedicalCardView({
       const envelope = await encryptVaultWithKey(updatedPayload, cryptoKey, salt);
       await saveEncryptedVault(envelope);
       onPayloadChange(updatedPayload);
+      onEnvelopeChange(envelope);
       setDraft(updatedPayload);
       setIsEditing(false);
       setNotice("Encrypted vault saved on this device.");
@@ -165,9 +181,8 @@ export function MedicalCardView({
     setError("");
     setNotice("");
     try {
-      const envelope = await loadEncryptedVault();
-      if (!envelope) {
-        throw new Error("No encrypted backup is available to export.");
+      if (isReadOnlyDemo) {
+        throw new Error("The temporary synthetic demo cannot be exported.");
       }
 
       const file = new Blob([serializeEnvelopeForExport(envelope)], {
@@ -242,22 +257,26 @@ export function MedicalCardView({
             </>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={startEditing}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-md border border-[#3A4656] px-4 text-sm font-semibold text-[#F8FAFC] hover:border-[#F59E0B]"
-              >
-                <Pencil aria-hidden="true" className="h-4 w-4" />
-                Edit Record
-              </button>
-              <button
-                type="button"
-                onClick={() => void exportBackup()}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-md border border-[#3A4656] px-4 text-sm font-semibold text-[#F8FAFC] hover:border-[#10B981]"
-              >
-                <Download aria-hidden="true" className="h-4 w-4" />
-                Export Encrypted .json
-              </button>
+              {!isReadOnlyDemo && (
+                <>
+                  <button
+                    type="button"
+                    onClick={startEditing}
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-md border border-[#3A4656] px-4 text-sm font-semibold text-[#F8FAFC] hover:border-[#F59E0B]"
+                  >
+                    <Pencil aria-hidden="true" className="h-4 w-4" />
+                    Edit Record
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void exportBackup()}
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-md border border-[#3A4656] px-4 text-sm font-semibold text-[#F8FAFC] hover:border-[#10B981]"
+                  >
+                    <Download aria-hidden="true" className="h-4 w-4" />
+                    Export Encrypted .json
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 onClick={onOpenResponderQr}
@@ -280,9 +299,17 @@ export function MedicalCardView({
       </div>
 
       {isSynthetic && (
-        <div className="flex items-center gap-3 rounded-md border border-[#6D4B14] bg-[#211B10] px-4 py-3 font-mono text-xs font-semibold tracking-wide text-[#F59E0B]">
+        <div className="flex items-start gap-3 rounded-md border border-[#6D4B14] bg-[#211B10] px-4 py-3 font-mono text-xs font-semibold tracking-wide text-[#F59E0B]">
           <AlertTriangle aria-hidden="true" className="h-5 w-5 shrink-0" />
-          {SYNTHETIC_DEMO_LABEL}
+          <div>
+            <p className="m-0">{SYNTHETIC_DEMO_LABEL}</p>
+            {isReadOnlyDemo && (
+              <p className="mb-0 mt-1 font-sans font-normal leading-5 text-[#FDE68A]">
+                Temporary, read-only session. Nothing is saved to this device;
+                create a vault with your own passphrase to store personal data.
+              </p>
+            )}
+          </div>
         </div>
       )}
 

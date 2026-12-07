@@ -17,26 +17,25 @@ import {
   type EncryptedVaultEnvelope,
   type MedicalVaultPayload,
 } from "../crypto/vaultCrypto";
-import { loadEncryptedVault } from "../storage/vaultDb";
 
 type QrTier = "tier1" | "tier2";
 
 interface ResponderQrModalProps {
   payload: MedicalVaultPayload;
+  envelope: EncryptedVaultEnvelope;
+  allowTier2: boolean;
   onClose: () => void;
 }
 
 export function ResponderQrModal({
   payload,
+  envelope,
+  allowTier2,
   onClose,
 }: ResponderQrModalProps) {
   const [tier, setTier] = useState<QrTier>("tier1");
-  const [envelope, setEnvelope] = useState<EncryptedVaultEnvelope | null>(null);
-  const [isLoadingEnvelope, setIsLoadingEnvelope] = useState(true);
-  const [envelopeError, setEnvelopeError] = useState("");
   const [renderError, setRenderError] = useState("");
   const [isQrReady, setIsQrReady] = useState(false);
-  const [boostScan, setBoostScan] = useState(true);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -44,40 +43,8 @@ export function ResponderQrModal({
     if (tier === "tier1") {
       return serializeTier1CriticalQr(payload);
     }
-    return envelope ? serializeTier2EncryptedQr(envelope) : null;
+    return serializeTier2EncryptedQr(envelope);
   }, [envelope, payload, tier]);
-
-  useEffect(() => {
-    let active = true;
-    setIsLoadingEnvelope(true);
-    setEnvelopeError("");
-
-    void loadEncryptedVault()
-      .then((loadedEnvelope) => {
-        if (!active) return;
-        if (!loadedEnvelope) {
-          setEnvelopeError("No encrypted vault envelope is available.");
-          return;
-        }
-        setEnvelope(loadedEnvelope);
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setEnvelopeError(
-            error instanceof Error
-              ? error.message
-              : "The encrypted vault could not be loaded.",
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setIsLoadingEnvelope(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     const previousFocus =
@@ -167,11 +134,8 @@ export function ResponderQrModal({
   }
 
   const activeTier = tier === "tier1" ? "Tier 1" : "Tier 2";
-  const placeholder = isLoadingEnvelope && tier === "tier2"
-    ? "Loading encrypted envelope…"
-    : tier === "tier2" && envelopeError
-      ? "Encrypted envelope unavailable"
-      : serialized && !serialized.fitsCapacity
+  const placeholder =
+    serialized && !serialized.fitsCapacity
       ? "Payload exceeds QR capacity"
       : renderError || "Generating local QR code…";
 
@@ -234,21 +198,23 @@ export function ResponderQrModal({
             >
               Tier 1: Critical Triage (Plaintext)
             </button>
-            <button
-              type="button"
-              role="tab"
-              id="qr-tab-tier2"
-              aria-selected={tier === "tier2"}
-              aria-controls="qr-tier-panel"
-              onClick={() => setTier("tier2")}
-              className={`min-h-12 rounded-md border px-4 text-left text-sm font-semibold ${
-                tier === "tier2"
-                  ? "border-[#10B981] bg-[#10251F] text-[#10B981]"
-                  : "border-[#2A3340] bg-[#121721] text-[#A7B0BD] hover:border-[#176A50]"
-              }`}
-            >
-              Tier 2: Full Encrypted Envelope
-            </button>
+            {allowTier2 && (
+              <button
+                type="button"
+                role="tab"
+                id="qr-tab-tier2"
+                aria-selected={tier === "tier2"}
+                aria-controls="qr-tier-panel"
+                onClick={() => setTier("tier2")}
+                className={`min-h-12 rounded-md border px-4 text-left text-sm font-semibold ${
+                  tier === "tier2"
+                    ? "border-[#10B981] bg-[#10251F] text-[#10B981]"
+                    : "border-[#2A3340] bg-[#121721] text-[#A7B0BD] hover:border-[#176A50]"
+                }`}
+              >
+                Tier 2: Full Encrypted Envelope
+              </button>
+            )}
           </div>
 
           <div
@@ -278,12 +244,6 @@ export function ResponderQrModal({
                 </div>
               )}
 
-              {tier === "tier2" && envelopeError && (
-                <p className="m-0 rounded-md border border-[#7F2D2D] bg-[#321719] p-3 text-sm text-[#FECACA]" role="alert">
-                  {envelopeError}
-                </p>
-              )}
-
               <div className="flex items-center justify-between gap-3 rounded-md border border-[#2A3340] bg-[#121721] px-4 py-3">
                 <span className="font-mono text-xs font-semibold uppercase tracking-wide text-[#A7B0BD]">
                   Encoded bytes
@@ -310,18 +270,6 @@ export function ResponderQrModal({
 
               <button
                 type="button"
-                onClick={() => setBoostScan((enabled) => !enabled)}
-                aria-pressed={boostScan}
-                className="flex min-h-11 w-full items-center justify-between rounded-md border border-[#3A4656] px-4 text-sm font-semibold text-[#F8FAFC] hover:border-[#F59E0B]"
-              >
-                High-contrast scan boost
-                <span className="font-mono text-xs text-[#F59E0B]">
-                  {boostScan ? "ON" : "OFF"}
-                </span>
-              </button>
-
-              <button
-                type="button"
                 onClick={downloadQr}
                 disabled={!isQrReady}
                 className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-[#F59E0B] px-5 font-semibold text-[#0B0E14] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
@@ -338,19 +286,12 @@ export function ResponderQrModal({
                     ref={canvasRef}
                     role="img"
                     aria-label={`${activeTier} responder QR code`}
-                    className={`h-auto max-w-full ${
-                      boostScan ? "contrast-125 brightness-110" : ""
-                    } ${isQrReady ? "block" : "hidden"}`}
+                    className={`h-auto max-w-full ${isQrReady ? "block" : "hidden"}`}
                   />
                   {!isQrReady && (
                     <div className="absolute inset-4 flex items-center justify-center px-6 text-center font-mono text-xs text-[#111827]">
                       {renderError ? (
                         <span role="alert">{renderError}</span>
-                      ) : isLoadingEnvelope && tier === "tier2" ? (
-                        <span className="flex items-center gap-2">
-                          <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" />
-                          {placeholder}
-                        </span>
                       ) : serialized?.fitsCapacity ? (
                         <span className="flex items-center gap-2">
                           <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" />
@@ -374,7 +315,7 @@ export function ResponderQrModal({
                   </span>
                 </div>
                 <pre className="m-0 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-md border border-[#2A3340] bg-[#121721] p-4 font-mono text-xs leading-5 text-[#D3D9E1]">
-                  {serialized?.payload ?? (tier === "tier2" ? "Encrypted envelope unavailable." : "")}
+                  {serialized?.payload ?? ""}
                 </pre>
               </section>
             </div>

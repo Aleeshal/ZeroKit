@@ -1,5 +1,6 @@
 import { createStore, del, get, set } from "idb-keyval";
 import {
+  normalizeEncryptedVaultEnvelope,
   validateEncryptedVaultEnvelope,
   type EncryptedVaultEnvelope,
 } from "../crypto/vaultCrypto";
@@ -7,13 +8,31 @@ import {
 const vaultStore = createStore("zerokit-vault", "encrypted-records");
 const vaultKey = "current";
 
+function hasLegacyTimestamp(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    Object.prototype.hasOwnProperty.call(value, "updatedAt")
+  );
+}
+
+async function normalizeStoredEnvelope(
+  value: unknown,
+): Promise<EncryptedVaultEnvelope> {
+  const envelope = normalizeEncryptedVaultEnvelope(value);
+  if (hasLegacyTimestamp(value)) {
+    await set(vaultKey, envelope, vaultStore);
+  }
+  return envelope;
+}
+
 export async function hasVault(): Promise<boolean> {
   const value: unknown = await get(vaultKey, vaultStore);
   if (value === undefined) {
     return false;
   }
 
-  validateEncryptedVaultEnvelope(value);
+  await normalizeStoredEnvelope(value);
   return true;
 }
 
@@ -32,8 +51,7 @@ export async function loadEncryptedVault(): Promise<
     return null;
   }
 
-  validateEncryptedVaultEnvelope(value);
-  return value;
+  return normalizeStoredEnvelope(value);
 }
 
 export async function deleteVault(): Promise<void> {
@@ -57,6 +75,5 @@ export function parseImportedEnvelope(json: string): EncryptedVaultEnvelope {
     });
   }
 
-  validateEncryptedVaultEnvelope(value);
-  return value;
+  return normalizeEncryptedVaultEnvelope(value);
 }

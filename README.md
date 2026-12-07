@@ -38,15 +38,17 @@ worker.
   countdown. Locking or timeout clears the payload and key from React state.
   The browser does not guarantee secure erasure of JavaScript memory.
 - **Responder QR:** Tier 1 is an intentionally plaintext, compact triage
-  summary. Tier 2 encodes the encrypted vault envelope. QR generation runs
-  locally in the browser.
-- **Emergency playbooks:** Four bundled offline scenarios have actionable
+  summary. Tier 2 encodes the encrypted vault envelope. Both tiers enforce a
+  280-byte payload ceiling; oversized envelopes are refused. QR generation
+  runs locally in the browser.
+- **Emergency playbooks:** Five bundled offline scenarios have actionable
   steps and warnings. The versioned `zerokit.playbooks.v1` localStorage entry
   contains only known playbook step IDs mapped to completion booleans. It does
   not contain medical data or passphrases.
-- **Synthetic demo:** Setup includes a clearly labeled synthetic record for
-  evaluation. The demo passphrase is shown in the setup screen; never treat
-  demo content as a real patient record.
+- **Synthetic demo:** Leaving both passphrase fields empty starts a clearly
+  labeled, read-only session with a one-time random key. The demo is not saved
+  to IndexedDB and cannot be edited or exported. Enter and confirm a private
+  passphrase to create an editable, persistent vault from the synthetic profile.
 
 ## Verify offline behavior
 
@@ -78,6 +80,10 @@ Malicious software, browser or operating-system compromise, screen capture,
 physical access, or an unlocked session can expose information. The inactivity
 lock is not a guaranteed memory wipe. Tier 1 QR deliberately reveals its
 encoded summary to anyone who scans, photographs, or captures it.
+
+Do not use a vault created by an earlier build with a shared demo passphrase
+for personal data. Treat any personal data in such a vault as exposed, reset
+it, and create a new vault with a private passphrase.
 
 Playbooks provide general preparedness information, not diagnosis,
 treatment, or professional training. Follow local emergency-service

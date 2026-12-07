@@ -7,13 +7,14 @@ import {
   LockKeyhole,
   ShieldCheck,
 } from "lucide-react";
-import { base64ToBytes, randomBytes } from "../crypto/encoding";
+import { base64ToBytes, bytesToBase64, randomBytes } from "../crypto/encoding";
 import {
   deriveVaultKey,
   decryptVaultWithKey,
   encryptVaultWithKey,
   VAULT_SALT_BYTES,
   VaultAuthenticationError,
+  type EncryptedVaultEnvelope,
   type MedicalVaultPayload,
 } from "../crypto/vaultCrypto";
 import {
@@ -23,15 +24,14 @@ import {
   parseImportedEnvelope,
   saveEncryptedVault,
 } from "../storage/vaultDb";
-import {
-  DEMO_PASSPHRASE,
-  SYNTHETIC_DEMO_PROFILE,
-} from "../data/demoProfile";
+import { SYNTHETIC_DEMO_PROFILE } from "../data/demoProfile";
 
 export interface VaultSession {
   payload: MedicalVaultPayload;
   key: CryptoKey;
   salt: Uint8Array;
+  envelope: EncryptedVaultEnvelope;
+  isReadOnlyDemo: boolean;
 }
 
 interface VaultLockScreenProps {
@@ -113,7 +113,7 @@ export function VaultLockScreen({ onUnlock }: VaultLockScreenProps) {
   }, [checkVersion]);
 
   async function unlockEnvelope(
-    envelope: Awaited<ReturnType<typeof loadEncryptedVault>>,
+    envelope: EncryptedVaultEnvelope | null,
     secret: string,
   ): Promise<VaultSession> {
     if (!envelope) {
@@ -123,7 +123,7 @@ export function VaultLockScreen({ onUnlock }: VaultLockScreenProps) {
     const salt = base64ToBytes(envelope.saltB64);
     const key = await deriveVaultKey(secret, salt);
     const payload = await decryptVaultWithKey(envelope, key);
-    return { payload, key, salt };
+    return { payload, key, salt, envelope, isReadOnlyDemo: false };
   }
 
   async function handleUnlock(event: React.FormEvent<HTMLFormElement>) {
@@ -150,9 +150,11 @@ export function VaultLockScreen({ onUnlock }: VaultLockScreenProps) {
 
   async function handleLoadDemo() {
     setError("");
-    let secret = DEMO_PASSPHRASE;
+    const hasCustomPassphrase =
+      passphrase.length > 0 || confirmPassphrase.length > 0;
+    let secret: string;
 
-    if (passphrase.length > 0 || confirmPassphrase.length > 0) {
+    if (hasCustomPassphrase) {
       if (passphrase.length < 12) {
         setError("Use a passphrase with at least 12 characters.");
         return;
@@ -162,6 +164,8 @@ export function VaultLockScreen({ onUnlock }: VaultLockScreenProps) {
         return;
       }
       secret = passphrase;
+    } else {
+      secret = bytesToBase64(randomBytes(32));
     }
 
     setIsBusy(true);
@@ -173,10 +177,18 @@ export function VaultLockScreen({ onUnlock }: VaultLockScreenProps) {
         key,
         salt,
       );
-      await saveEncryptedVault(envelope);
+      if (hasCustomPassphrase) {
+        await saveEncryptedVault(envelope);
+      }
       setPassphrase("");
       setConfirmPassphrase("");
-      onUnlock({ payload: SYNTHETIC_DEMO_PROFILE, key, salt });
+      onUnlock({
+        payload: SYNTHETIC_DEMO_PROFILE,
+        key,
+        salt,
+        envelope,
+        isReadOnlyDemo: !hasCustomPassphrase,
+      });
     } catch (actionError) {
       setError(describeError(actionError));
     } finally {
@@ -213,7 +225,13 @@ export function VaultLockScreen({ onUnlock }: VaultLockScreenProps) {
       await saveEncryptedVault(envelope);
       setPassphrase("");
       setConfirmPassphrase("");
-      onUnlock({ payload, key, salt });
+      onUnlock({
+        payload,
+        key,
+        salt,
+        envelope,
+        isReadOnlyDemo: false,
+      });
     } catch (actionError) {
       setError(describeError(actionError));
     } finally {
@@ -301,7 +319,14 @@ export function VaultLockScreen({ onUnlock }: VaultLockScreenProps) {
           {(isSetup || isLocked) && (
             <form
               className="space-y-5"
-              onSubmit={isLocked ? handleUnlock : (event) => event.preventDefault()}
+              onSubmit={
+                isLocked
+                  ? handleUnlock
+                  : (event) => {
+                      event.preventDefault();
+                      void handleLoadDemo();
+                    }
+              }
             >
               <div>
                 <label
@@ -388,12 +413,10 @@ export function VaultLockScreen({ onUnlock }: VaultLockScreenProps) {
                   Judge demo access
                 </p>
                 <p className="mb-3 text-sm text-[#D3D9E1]">
-                  Use the built-in synthetic record for a one-click walkthrough.
-                  Leave both passphrase fields empty to use{" "}
-                  <code className="font-mono text-[#F8FAFC]">
-                    {DEMO_PASSPHRASE}
-                  </code>
-                  . Enter and confirm a custom passphrase to use it instead.
+                  Leave both passphrase fields empty for a temporary, read-only
+                  synthetic walkthrough. Enter and confirm a private passphrase
+                  to create an editable vault; demo data is provided so you
+                  never need to enter personal information to try ZeroKit.
                 </p>
                 <button
                   type="button"

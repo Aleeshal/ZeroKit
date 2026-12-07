@@ -5,8 +5,8 @@ import {
   type MedicalVaultPayload,
 } from "./vaultCrypto";
 
-export const TIER1_QR_MAX_BYTES = 450;
-export const TIER2_QR_MAX_BYTES = 1800;
+export const TIER1_QR_MAX_BYTES = 280;
+export const TIER2_QR_MAX_BYTES = 280;
 
 export interface SerializedQrPayload {
   payload: string;
