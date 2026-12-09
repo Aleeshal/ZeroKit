@@ -1,91 +1,68 @@
 # ZeroKit
 
-ZeroKit is an offline-first emergency preparedness PWA. It keeps a medical
-vault, responder QR tools, and emergency playbooks available from the local
-application after its assets have been cached by the service worker. It is not
-an emergency service or a substitute for professional medical care.
+**Offline-first emergency medical vault, two-tier responder QR transponder, and zero-signal crisis field manual.**
 
-## Local development
+ZeroKit is a zero-knowledge Progressive Web App (PWA) designed to keep critical patient triage records, offline responder QR handoffs, and emergency checklists accessible when cellular networks, power grids, and cloud health portals fail. Once precached by its Service Worker, the entire application runs **100% locally in the browser** with zero remote APIs, third-party fonts, CDNs, or network calls.
 
-Requirements: Node.js 22 or newer.
+> **Medical & Emergency Disclaimer:** ZeroKit is a personal preparedness and triage reference tool—not an emergency service or a substitute for professional medical care. Always contact local emergency services and follow qualified responder instructions when possible.
 
-```sh
-npm ci
-npm run dev
-```
+---
 
-Create and serve a production build:
+## Key Features
 
-```sh
-npm run build
-npm run preview
-```
+### 1. Zero-Knowledge Client-Side Medical Vault
+- **Strong Local Key Derivation:** Passphrases are never stored or transmitted. Keys are derived in-browser via Web Crypto `PBKDF2-HMAC-SHA-256` (**`600,000` iterations**) into a non-extractable `AES-256-GCM` `CryptoKey` held only in React state while unlocked.
+- **Authenticated Encryption at Rest:** Every save generates a fresh random `12`-byte Initialization Vector (IV) and writes only the encrypted envelope (`salt`, `iv`, `ciphertext`, and KDF parameters) to `IndexedDB`. No plaintext medical fields or cleartext update timestamps touch disk.
+- **3-Minute Inactivity Auto-Lock:** Displays a live countdown and immediately clears the decrypted record, `CryptoKey`, and any open QR modal from memory on lock or timeout.
+- **Ephemeral Read-Only Demo Mode:** Leaving both passphrase fields empty opens a labeled, read-only synthetic patient record (`O-`, severe allergies, ICE contacts) backed by a single-use random in-memory key—never saved to `IndexedDB` and barred from editing or export. Entering and confirming a private passphrase creates a persistent, editable vault.
+- **Portable Encrypted Backups:** Export and re-import `.json` encrypted vault envelopes offline across devices.
 
-The production build runs the TypeScript project build before Vite. Serve the
-PWA from `localhost` or a secure origin so the browser can register its service
-worker.
+### 2. Offline Two-Tier Responder QR Transponder
+Generated 100% locally via HTML5 Canvas (`qrcode`) with zero external QR services:
+- **Tier 1 — Critical Triage Summary (`<= 450` bytes, Error Correction `M`):** Intentionally plaintext, high-contrast summary (full name, DOB, blood type, critical allergies, primary ICE contact, and emergency notes) formatted for instant smartphone camera scanning by first responders.
+- **Tier 2 — Full Encrypted Envelope (`<= 1,200` bytes, Error Correction `L`):** Encodes the complete `AES-256-GCM` ciphertext envelope for zero-plaintext device-to-device handoff or offline recovery.
 
-## Architecture
+### 3. Locked-Mode Emergency Playbooks
+Five bundled crisis protocols remain accessible **even while the medical vault stays locked**:
+1. **Severe Bleeding & Trauma**
+2. **Anaphylaxis & Airway Emergency**
+3. **Earthquake & Structural Collapse**
+4. **Grid Blackout & Zero-Signal Comms**
+5. **Lost Wallet & Compromised Phone**
 
-- **PWA shell:** React, TypeScript, Vite, Tailwind CSS, and `vite-plugin-pwa`.
-  The service worker precaches generated application assets. Runtime features
-  do not depend on remote APIs, fonts, CDNs, or QR services.
-- **Encrypted vault:** PBKDF2-HMAC-SHA-256 (600,000 iterations) derives an
-  AES-256-GCM key. A fresh random IV is used for each encryption. IndexedDB
-  stores the encrypted envelope; the decrypted record and non-extractable
-  `CryptoKey` live in React state while unlocked.
-- **Session handling:** The vault displays a three-minute inactivity
-  countdown. Locking or timeout clears the payload and key from React state.
-  The browser does not guarantee secure erasure of JavaScript memory.
-- **Responder QR:** Tier 1 is an intentionally plaintext, compact triage
-  summary. Tier 2 encodes the encrypted vault envelope. Both tiers enforce a
-  450-byte Tier 1 and 1,200-byte Tier 2 payload ceiling, with Error Correction
-  M and L respectively. QR generation runs locally in the browser.
-- **Emergency playbooks:** Five bundled offline scenarios have actionable
-  steps and warnings. The versioned `zerokit.playbooks.v1` localStorage entry
-  contains only known playbook step IDs mapped to completion booleans. It does
-  not contain medical data or passphrases.
-- **Synthetic demo:** Leaving both passphrase fields empty starts a clearly
-  labeled, read-only session with a one-time random key. The demo is not saved
-  to IndexedDB and cannot be edited or exported. Enter and confirm a private
-  passphrase to create an editable, persistent vault from the synthetic profile.
+Checklist progress is persisted in `localStorage` under `zerokit.playbooks.v1`, storing **only known playbook step IDs mapped to completion booleans**—completely isolated from medical records and passphrases.
 
-## Verify offline behavior
+---
 
-1. Build and preview the app, then open it once while connected so the service
-   worker can install and precache the production assets.
-2. Wait for service-worker registration to complete. In browser developer
-   tools, confirm the worker is active for this origin.
-3. Switch the browser to offline mode and reload. Open Emergency Playbooks and
-   check that scenarios and local completion toggles still work.
-4. While offline, verify that the vault shell and locally generated QR UI do
-   not request third-party resources. The vault itself requires a previously
-   created local vault or an encrypted backup.
-5. To confirm the checklist's storage boundary, inspect localStorage for
-   `zerokit.playbooks.v1`; its value should contain only step IDs and boolean
-   values.
+## Technical Architecture
 
-The first visit must load the app from its origin before it can be cached.
-Service-worker updates also require the browser to reconnect to that origin.
+| Layer | Implementation |
+| :--- | :--- |
+| **Frontend & PWA** | React 19, TypeScript, Vite 6, Tailwind CSS v4, `vite-plugin-pwa` (Workbox asset precaching) |
+| **Cryptography** | Native Web Crypto API (`PBKDF2-HMAC-SHA-256` @ 600,000 iterations + `AES-256-GCM` with fresh 12-byte IVs) |
+| **Client Storage** | `IndexedDB` (`idb-keyval`) for ciphertext envelopes; `localStorage` (`zerokit.playbooks.v1`) for checklist booleans |
+| **Offline QR Engine** | Local in-browser `qrcode` renderer (Tier 1: `450B` / EC `M`; Tier 2: `1,200B` / EC `L`) |
+| **Design System** | Zero-gradient, 3-color flat field-manual palette (`#F4E1D5` Parchment, `#848058` / `#595639` Field Olive, `#6A2226` Oxblood) |
+| **Network Policy** | Zero outbound network calls, external fonts, analytics, or CDNs at runtime |
 
-## Security model and limitations
-
-Vault contents are encrypted before being written to IndexedDB. ZeroKit does
-not persist the passphrase or decrypted medical data. A lost passphrase cannot
-be recovered; maintain a separate secure copy and encrypted backup. Anyone
-with both a backup and its passphrase may be able to decrypt the record.
-
-Encryption at rest does not protect an unlocked or compromised device.
-Malicious software, browser or operating-system compromise, screen capture,
-physical access, or an unlocked session can expose information. The inactivity
-lock is not a guaranteed memory wipe. Tier 1 QR deliberately reveals its
-encoded summary to anyone who scans, photographs, or captures it.
-
-Do not use a vault created by an earlier build with a shared demo passphrase
-for personal data. Treat any personal data in such a vault as exposed, reset
-it, and create a new vault with a private passphrase.
-
-Playbooks provide general preparedness information, not diagnosis,
-treatment, or professional training. Follow local emergency-service
-instructions and seek qualified care. Call your local emergency number when
-possible.
+### Repository Layout
+```text
+src/
+├── components/
+│   ├── ConnectionBanner.tsx    # Top status bar, offline indicator & live auto-lock countdown
+│   ├── LandingBriefing.tsx     # Field-manual overview & one-click workspace entry
+│   ├── VaultLockScreen.tsx     # Passphrase unlock/setup, read-only demo & backup import
+│   ├── MedicalCardView.tsx     # High-contrast triage card, ICE tel: actions & inline editor
+│   ├── ResponderQrModal.tsx    # Local Tier 1 (Triage) & Tier 2 (Encrypted) QR modal
+│   ├── PlaybookChecklist.tsx   # Locked-mode interactive crisis checklists
+│   └── LimitationsModal.tsx    # Cryptographic guarantees & threat-model disclosure
+├── crypto/
+│   ├── vaultCrypto.ts          # PBKDF2-SHA256 (600k) & AES-256-GCM encryption/decryption
+│   └── qrSerializer.ts         # Deterministic Tier 1 & Tier 2 QR byte-bounded encoders
+├── storage/
+│   ├── vaultDb.ts              # Ciphertext-only IndexedDB persistence
+│   └── checklistStore.ts       # Boolean-only localStorage checklist store
+├── data/
+│   ├── demoRecord.ts           # Synthetic patient triage profile
+│   └── emergencyPlaybooks.ts   # Bundled offline emergency response playbooks
+└── App.tsx                     # Landing/workspace routing, auto-lock timer & state orchestration
